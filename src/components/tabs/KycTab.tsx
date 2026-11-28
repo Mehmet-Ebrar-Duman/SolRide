@@ -1,341 +1,673 @@
 "use client";
-import React, { useState } from "react";
+
+import React, { useMemo, useRef, useState } from "react";
 import {
-  ShieldCheck,
-  Car,
-  Upload,
-  CheckCircle,
-  AlertCircle,
+  AlertTriangle,
+  BadgeCheck,
+  CalendarDays,
+  CarFront,
+  Check,
+  CheckCircle2,
   FileText,
-  User,
-  Award,
+  Fuel,
+  CreditCard,
+  Info,
+  Lock,
+  Palette,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  UserRound,
+  Users,
+  Zap,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
-import { Vehicle } from "@/types";
+import { SpotlightCard } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { TierBadge } from "@/components/ui/tier-badge";
+import { Progress } from "@/components/ui/progress";
+import { formatDateLong } from "@/lib/utils";
+import type { Vehicle } from "@/types";
+import { cn } from "@/lib/cn";
+
+const FUEL_OPTIONS: { value: NonNullable<Vehicle["fuel"]>; label: string }[] = [
+  { value: "electric", label: "Elektrik" },
+  { value: "hybrid", label: "Hibrit" },
+  { value: "petrol", label: "Benzin" },
+  { value: "diesel", label: "Dizel" },
+];
 
 export function KycTab() {
   const { state, dispatch } = useApp();
   const user = state.user;
 
-  const [vehicleForm, setVehicleForm] = useState<Partial<Vehicle>>(
-    user.vehicle ?? {}
+  const [name, setName] = useState(user.name);
+  const [brand, setBrand] = useState(user.vehicle?.brand ?? "");
+  const [model, setModel] = useState(user.vehicle?.model ?? "");
+  const [plate, setPlate] = useState(user.vehicle?.plate ?? "");
+  const [seats, setSeats] = useState(user.vehicle?.seats ?? 4);
+  const [year, setYear] = useState(user.vehicle?.year ?? 2023);
+  const [color, setColor] = useState(user.vehicle?.color ?? "");
+  const [fuel, setFuel] = useState<NonNullable<Vehicle["fuel"]>>(
+    user.vehicle?.fuel ?? "hybrid"
   );
-  const [licenseFile, setLicenseFile] = useState<string | null>(null);
+  const [licenseFileName, setLicenseFileName] = useState(
+    user.licenseFileName ?? ""
+  );
+  const [licenseUploaded, setLicenseUploaded] = useState(
+    user.licenseUploaded
+  );
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function handleVehicleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!vehicleForm.brand || !vehicleForm.model || !vehicleForm.plate || !vehicleForm.seats)
+  const completion = useMemo(() => {
+    const checks = [
+      Boolean(name.trim()),
+      Boolean(brand.trim() && model.trim()),
+      Boolean(plate.trim()),
+      seats >= 1,
+      licenseUploaded,
+      user.kycVerified,
+    ];
+    return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  }, [name, brand, model, plate, seats, licenseUploaded, user.kycVerified]);
+
+  const hasVehicle = Boolean(brand.trim() && model.trim() && plate.trim());
+
+  function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Dosya 5 MB'dan küçük olmalı.");
       return;
+    }
+    setLicenseFileName(file.name);
+    setLicenseUploaded(true);
+    toast.success("Ehliyet dosyası yüklendi (demo).");
+  }
+
+  function handleSave() {
+    if (!hasVehicle) {
+      toast.error("Araç bilgilerini tamamla: marka, model ve plaka.");
+      return;
+    }
+    const vehicle: Vehicle = {
+      brand: brand.trim(),
+      model: model.trim(),
+      plate: plate.trim().toUpperCase(),
+      seats,
+      year,
+      color: color.trim() || undefined,
+      fuel,
+    };
     dispatch({
       type: "UPDATE_USER_PROFILE",
       payload: {
+        name: name.trim() || user.name,
+        avatar: initialsOf(name.trim() || user.name),
+        vehicle,
+        licenseUploaded,
+        licenseFileName: licenseFileName || undefined,
+      },
+    });
+    toast.success("Araç ve profil bilgileri kaydedildi.");
+  }
+
+  function handleVerifyKyc() {
+    if (!hasVehicle) {
+      toast.error("KYC için önce araç bilgilerini doldur.");
+      return;
+    }
+    dispatch({
+      type: "UPDATE_USER_PROFILE",
+      payload: {
+        name: name.trim() || user.name,
+        avatar: initialsOf(name.trim() || user.name),
+        kycVerified: true,
+        licenseUploaded: true,
+        licenseFileName: licenseFileName || "ehliyet-demo.pdf",
         vehicle: {
-          brand: vehicleForm.brand,
-          model: vehicleForm.model,
-          plate: vehicleForm.plate,
-          seats: vehicleForm.seats,
-          year: vehicleForm.year,
+          brand: brand.trim(),
+          model: model.trim(),
+          plate: plate.trim().toUpperCase(),
+          seats,
+          year,
+          color: color.trim() || undefined,
+          fuel,
         },
       },
     });
-  }
-
-  function handleLicenseUpload() {
-    setLicenseFile("ehliyet_foto.jpg");
-    dispatch({ type: "UPDATE_USER_PROFILE", payload: { licenseUploaded: true } });
-  }
-
-  function handleKyc() {
-    dispatch({
-      type: "UPDATE_USER_PROFILE",
-      payload: { kycVerified: true },
-    });
+    setLicenseUploaded(true);
+    if (!licenseFileName) setLicenseFileName("ehliyet-demo.pdf");
+    toast.success("KYC doğrulandı. Sürücü rozetin aktif.");
   }
 
   return (
-    <div
-      className="flex h-full overflow-y-auto p-6 gap-6 flex-wrap"
-      style={{ background: "#0B0F19" }}
-    >
-      {/* Profile Summary */}
-      <div
-        className="p-5 rounded-2xl self-start"
-        style={{
-          background: "#131A2A",
-          border: "1px solid #2a3550",
-          minWidth: "280px",
-        }}
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div
-            className="w-16 h-16 rounded-full flex items-center justify-center text-3xl"
-            style={{ background: "#0B0F19", border: "2px solid #2a3550" }}
-          >
-            {user.avatar}
-          </div>
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 sm:px-6 sm:pt-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="font-bold text-white text-lg">{user.name}</div>
-            <div className="flex items-center gap-2 mt-1">
-              {user.kycVerified ? (
-                <span
-                  className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-                  style={{ background: "#14F19520", color: "#14F195", border: "1px solid #14F19550" }}
-                >
-                  <ShieldCheck size={11} />
-                  KYC Doğrulandı
-                </span>
-              ) : (
-                <span
-                  className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-                  style={{ background: "#ef444420", color: "#ef4444", border: "1px solid #ef444450" }}
-                >
-                  <AlertCircle size={11} />
-                  KYC Eksik
-                </span>
-              )}
+            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-500">
+              <ShieldCheck className="h-3 w-3 text-sol" />
+              Kimlik & araç
             </div>
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.035em] text-white sm:text-3xl">
+              Sürücü doğrulama merkezi
+            </h1>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-ink-400">
+              Araç, ehliyet ve KYC bilgilerini tamamla. Doğrulanmış sürücüler
+              daha yüksek güven puanı ve öncelikli eşleşme alır.
+            </p>
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 text-center">
-          {[
-            { label: "Toplam Sefer", value: user.totalTrips, color: "#14F195" },
-            { label: "Puan", value: user.rating.toFixed(1) + " ★", color: "#FFD700" },
-            { label: "Lider Sırası", value: `#${user.leaderboardRank}`, color: "#9945FF" },
-            { label: "CO₂ Tasarrufu", value: `${user.co2SavedKg.toFixed(1)}kg`, color: "#14F195" },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="p-2 rounded-lg"
-              style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-            >
-              <div className="font-bold" style={{ color: item.color }}>
-                {item.value}
+          <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-surface/60 px-3.5 py-2.5">
+            <div className="min-w-[110px]">
+              <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+                <span>Profil</span>
+                <span className="mono-num text-ink-300">%{completion}</span>
               </div>
-              <div className="text-xs" style={{ color: "#94a3b8" }}>
-                {item.label}
+              <div className="mt-1.5">
+                <Progress
+                  value={completion}
+                  tone={completion === 100 ? "sol" : "iris"}
+                />
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* Badges */}
-        {user.badges.length > 0 && (
-          <div className="mt-4">
-            <div className="text-xs font-medium mb-2 flex items-center gap-1" style={{ color: "#9945FF" }}>
-              <Award size={12} />
-              Rozetler ({user.badges.length})
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {user.badges.map((b) => (
-                <span key={b.id} title={b.name} className="text-xl cursor-help">
-                  {b.emoji}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Vehicle Form */}
-      <div
-        className="p-5 rounded-2xl flex-1"
-        style={{
-          background: "#131A2A",
-          border: "1px solid #2a3550",
-          minWidth: "300px",
-          maxWidth: "420px",
-        }}
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <Car size={18} style={{ color: "#9945FF" }} />
-          <h3 className="font-bold text-white">Araç Bilgileri</h3>
-          {user.vehicle && (
-            <CheckCircle size={15} style={{ color: "#14F195" }} />
-          )}
-        </div>
-
-        {user.vehicle && (
-          <div
-            className="mb-4 p-3 rounded-lg"
-            style={{ background: "#0B0F19", border: "1px solid #14F19550" }}
-          >
-            <div className="text-xs font-medium mb-1" style={{ color: "#14F195" }}>
-              Kayıtlı Araç
-            </div>
-            <div className="text-sm text-white">
-              {user.vehicle.brand} {user.vehicle.model} ({user.vehicle.year ?? "—"})
-            </div>
-            <div className="text-xs mt-0.5" style={{ color: "#94a3b8" }}>
-              Plaka: {user.vehicle.plate} · {user.vehicle.seats} koltuk
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={handleVehicleSubmit} className="flex flex-col gap-3">
-          {[
-            { key: "brand", label: "Araç Markası", placeholder: "Örn: Renault" },
-            { key: "model", label: "Araç Modeli", placeholder: "Örn: Megane" },
-            { key: "plate", label: "Plaka", placeholder: "Örn: 34 TR 456" },
-          ].map((field) => (
-            <div key={field.key}>
-              <label className="text-xs mb-1 block" style={{ color: "#94a3b8" }}>
-                {field.label}
-              </label>
-              <input
-                className="w-full px-3 py-2 rounded-lg text-sm outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: "1px solid #2a3550",
-                  color: "#e2e8f0",
-                }}
-                placeholder={field.placeholder}
-                value={(vehicleForm as Record<string, string | number>)[field.key] as string ?? ""}
-                onChange={(e) =>
-                  setVehicleForm({ ...vehicleForm, [field.key]: e.target.value })
-                }
-              />
-            </div>
-          ))}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs mb-1 block" style={{ color: "#94a3b8" }}>
-                Koltuk Sayısı
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={9}
-                className="w-full px-3 py-2 rounded-lg text-sm outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: "1px solid #2a3550",
-                  color: "#e2e8f0",
-                }}
-                value={vehicleForm.seats ?? ""}
-                onChange={(e) =>
-                  setVehicleForm({ ...vehicleForm, seats: parseInt(e.target.value) })
-                }
-              />
-            </div>
-            <div>
-              <label className="text-xs mb-1 block" style={{ color: "#94a3b8" }}>
-                Model Yılı
-              </label>
-              <input
-                type="number"
-                min={2000}
-                max={2026}
-                className="w-full px-3 py-2 rounded-lg text-sm outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: "1px solid #2a3550",
-                  color: "#e2e8f0",
-                }}
-                value={vehicleForm.year ?? ""}
-                onChange={(e) =>
-                  setVehicleForm({ ...vehicleForm, year: parseInt(e.target.value) })
-                }
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-lg font-medium text-white"
-            style={{
-              background: "linear-gradient(135deg, #9945FF, #14F195)",
-            }}
-          >
-            Araç Bilgilerini Kaydet
-          </button>
-        </form>
-      </div>
-
-      {/* KYC & License */}
-      <div
-        className="p-5 rounded-2xl self-start"
-        style={{
-          background: "#131A2A",
-          border: "1px solid #2a3550",
-          minWidth: "280px",
-          maxWidth: "340px",
-        }}
-      >
-        <div className="flex items-center gap-2 mb-4">
-          <ShieldCheck size={18} style={{ color: "#14F195" }} />
-          <h3 className="font-bold text-white">KYC & Kimlik Doğrulama</h3>
-        </div>
-
-        {/* License Upload */}
-        <div
-          className="p-4 rounded-xl mb-4"
-          style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-        >
-          <div className="flex items-center gap-2 mb-3">
-            <FileText size={16} style={{ color: "#9945FF" }} />
-            <span className="text-sm font-medium text-white">Ehliyet Yükleme</span>
-            {user.licenseUploaded && (
-              <CheckCircle size={14} style={{ color: "#14F195" }} />
+            {user.kycVerified ? (
+              <span className="flex items-center gap-1 rounded-lg border border-sol/25 bg-sol/[0.08] px-2 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-sol">
+                <BadgeCheck className="h-3 w-3" />
+                Doğrulandı
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 rounded-lg border border-gold/25 bg-gold/[0.08] px-2 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-gold">
+                <AlertTriangle className="h-3 w-3" />
+                Bekliyor
+              </span>
             )}
           </div>
-
-          {user.licenseUploaded ? (
-            <div
-              className="flex items-center gap-2 p-2 rounded-lg text-xs"
-              style={{ background: "#14F19515", border: "1px solid #14F19530" }}
-            >
-              <CheckCircle size={12} style={{ color: "#14F195" }} />
-              <span style={{ color: "#14F195" }}>
-                {licenseFile ?? "ehliyet_foto.jpg"} — Yüklendi
-              </span>
-            </div>
-          ) : (
-            <button
-              onClick={handleLicenseUpload}
-              className="w-full py-3 rounded-lg border-2 border-dashed flex flex-col items-center gap-2 text-sm transition-all hover:opacity-80"
-              style={{ borderColor: "#2a3550", color: "#94a3b8" }}
-            >
-              <Upload size={20} />
-              Ehliyet Fotoğrafı Yükle (Simülasyon)
-            </button>
-          )}
         </div>
 
-        {/* KYC Button */}
-        <div
-          className="p-4 rounded-xl"
-          style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-        >
-          <div className="text-sm font-medium text-white mb-2">
-            Kimlik Doğrulama (KYC)
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_360px]">
+          {/* ─── Form ───────────────────────────────────────────────────── */}
+          <div className="space-y-4">
+            <SpotlightCard color="sol" className="p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <div className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-ink-200">
+                  <UserRound className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-white">
+                    Kişisel bilgiler
+                  </h2>
+                  <p className="text-[9px] text-ink-500">
+                    Görünen ad ve profil kimliği
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Field label="Görünen ad">
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Ad Soyad"
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 px-3 text-xs text-white outline-none transition-colors placeholder:text-ink-500 focus:border-sol/30"
+                  />
+                </Field>
+                <Field label="Cüzdan">
+                  <div className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3">
+                    <Lock className="h-3 w-3 text-sol" />
+                    <span className="mono-num truncate text-[10px] text-ink-300">
+                      {state.activeRole === "driver"
+                        ? "Sürücü profili"
+                        : "Yolcu profili"}
+                    </span>
+                    <span className="ml-auto text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                      Devnet
+                    </span>
+                  </div>
+                </Field>
+              </div>
+            </SpotlightCard>
+
+            <SpotlightCard color="iris" className="p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <div className="grid h-9 w-9 place-items-center rounded-xl border border-iris/20 bg-iris/[0.06] text-iris">
+                  <CarFront className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-white">
+                    Araç bilgileri
+                  </h2>
+                  <p className="text-[9px] text-ink-500">
+                    Sürücü ilanlarında görünen araç kartı
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Field label="Marka">
+                  <input
+                    value={brand}
+                    onChange={(event) => setBrand(event.target.value)}
+                    placeholder="Örn. Tesla"
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 px-3 text-xs text-white outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
+                  />
+                </Field>
+                <Field label="Model">
+                  <input
+                    value={model}
+                    onChange={(event) => setModel(event.target.value)}
+                    placeholder="Örn. Model 3"
+                    className="h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 px-3 text-xs text-white outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
+                  />
+                </Field>
+                <Field label="Plaka">
+                  <input
+                    value={plate}
+                    onChange={(event) => setPlate(event.target.value)}
+                    placeholder="34 SR 2026"
+                    className="mono-num h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 px-3 text-xs uppercase text-white outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
+                  />
+                </Field>
+                <Field label="Renk">
+                  <div className="relative">
+                    <Palette className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
+                    <input
+                      value={color}
+                      onChange={(event) => setColor(event.target.value)}
+                      placeholder="Midnight Silver"
+                      className="h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 pl-9 pr-3 text-xs text-white outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
+                    />
+                  </div>
+                </Field>
+                <Field label="Koltuk kapasitesi">
+                  <div className="relative">
+                    <Users className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
+                    <select
+                      value={seats}
+                      onChange={(event) =>
+                        setSeats(parseInt(event.target.value, 10))
+                      }
+                      className="h-10 w-full appearance-none rounded-lg border border-white/[0.08] bg-obsidian/60 pl-9 pr-3 text-xs text-white outline-none transition-colors focus:border-iris/30"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((value) => (
+                        <option key={value} value={value}>
+                          {value} koltuk
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </Field>
+                <Field label="Model yılı">
+                  <div className="relative">
+                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
+                    <input
+                      type="number"
+                      min={1990}
+                      max={2027}
+                      value={year}
+                      onChange={(event) =>
+                        setYear(parseInt(event.target.value, 10) || 2023)
+                      }
+                      className="mono-num h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 pl-9 pr-3 text-xs text-white outline-none transition-colors focus:border-iris/30"
+                    />
+                  </div>
+                </Field>
+              </div>
+
+              <div className="mt-3">
+                <Field label="Yakıt tipi">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {FUEL_OPTIONS.map((option) => {
+                      const active = fuel === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setFuel(option.value)}
+                          className={cn(
+                            "flex h-9 items-center justify-center gap-1 rounded-lg border text-[10px] font-semibold transition-colors",
+                            active
+                              ? "border-sol/30 bg-sol/[0.08] text-sol"
+                              : "border-white/[0.07] bg-white/[0.02] text-ink-400 hover:text-ink-200"
+                          )}
+                        >
+                          {option.value === "electric" ? (
+                            <Zap className="h-3 w-3" />
+                          ) : (
+                            <Fuel className="h-3 w-3" />
+                          )}
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Field>
+              </div>
+            </SpotlightCard>
+
+            <SpotlightCard color="gold" className="p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <div className="grid h-9 w-9 place-items-center rounded-xl border border-gold/20 bg-gold/[0.06] text-gold">
+                  <CreditCard className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-white">
+                    Ehliyet & KYC
+                  </h2>
+                  <p className="text-[9px] text-ink-500">
+                    Dosya cihazında kalır; demo doğrulama anında tamamlanır
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className={cn(
+                    "flex h-[104px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed transition-colors",
+                    licenseUploaded
+                      ? "border-sol/30 bg-sol/[0.05]"
+                      : "border-white/[0.12] bg-white/[0.02] hover:border-white/[0.2]"
+                  )}
+                >
+                  {licenseUploaded ? (
+                    <>
+                      <CheckCircle2 className="h-5 w-5 text-sol" />
+                      <span className="text-[10px] font-semibold text-sol">
+                        Ehliyet yüklendi
+                      </span>
+                      <span className="max-w-[180px] truncate text-[9px] text-ink-500">
+                        {licenseFileName || "ehliyet-demo.pdf"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-5 w-5 text-ink-400" />
+                      <span className="text-[10px] font-semibold text-ink-200">
+                        Ehliyet yükle
+                      </span>
+                      <span className="text-[9px] text-ink-500">
+                        PDF / JPG · maks. 5 MB
+                      </span>
+                    </>
+                  )}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  className="hidden"
+                  onChange={handleFile}
+                />
+
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+                  <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+                    Doğrulama durumu
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    <CheckRow
+                      label="Ehliyet"
+                      done={licenseUploaded}
+                    />
+                    <CheckRow
+                      label="Araç bilgisi"
+                      done={hasVehicle}
+                    />
+                    <CheckRow label="KYC" done={user.kycVerified} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Button
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={handleSave}
+                >
+                  <Save className="h-4 w-4" />
+                  Bilgileri kaydet
+                </Button>
+                <Button
+                  className="flex-1"
+                  shimmer
+                  onClick={handleVerifyKyc}
+                  disabled={user.kycVerified && licenseUploaded}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {user.kycVerified ? "KYC doğrulandı" : "KYC'yi doğrula"}
+                </Button>
+              </div>
+              <p className="mt-2 flex items-start gap-1.5 text-[9px] leading-relaxed text-ink-500">
+                <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                Demo ortamında KYC tek tıkla doğrulanır. Üretimde bu adım
+                kimlik doğrulama sağlayıcısına bağlanır.
+              </p>
+            </SpotlightCard>
           </div>
-          <div className="text-xs mb-3" style={{ color: "#94a3b8" }}>
-            Faz 2'de gerçek Civic/Worldcoin KYC entegre edilecek. Şimdilik demo doğrulama yapabilirsiniz.
-          </div>
-          {user.kycVerified ? (
-            <div
-              className="flex items-center gap-2 py-2 px-3 rounded-lg"
-              style={{ background: "#14F19520", border: "1px solid #14F19550" }}
-            >
-              <ShieldCheck size={16} style={{ color: "#14F195" }} />
-              <span className="font-bold" style={{ color: "#14F195" }}>
-                KYC Doğrulandı ✓
-              </span>
+
+          {/* ─── Preview ────────────────────────────────────────────────── */}
+          <aside className="space-y-4">
+            <SpotlightCard color="sol" className="overflow-hidden p-0">
+              <div className="relative overflow-hidden border-b border-white/[0.08] bg-gradient-to-br from-sol/[0.14] via-transparent to-iris/[0.12] p-4">
+                <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-sol/[0.14] blur-2xl" />
+                <div className="relative flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.2em] text-sol">
+                    <Sparkles className="h-3 w-3" />
+                    SolRide sürücü kartı
+                  </div>
+                  <span className="mono-num text-[8px] text-ink-400">2026</span>
+                </div>
+                <div className="relative mt-4 flex items-center gap-3">
+                  <Avatar
+                    name={name || user.name}
+                    initials={initialsOf(name || user.name)}
+                    size="lg"
+                    verified={user.kycVerified}
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-white">
+                      {name || user.name}
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <TierBadge tier={user.tier} />
+                      {user.kycVerified && (
+                        <span className="flex items-center gap-0.5 rounded-md border border-sol/20 bg-sol/[0.08] px-1.5 py-0.5 text-[8px] font-bold text-sol">
+                          <BadgeCheck className="h-2.5 w-2.5" />
+                          KYC
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="p-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <PreviewItem
+                    label="Araç"
+                    value={
+                      hasVehicle ? `${brand} ${model}` : "Henüz eklenmedi"
+                    }
+                  />
+                  <PreviewItem
+                    label="Plaka"
+                    value={plate ? plate.toUpperCase() : "—"}
+                    mono
+                  />
+                  <PreviewItem
+                    label="Koltuk"
+                    value={`${seats} koltuk`}
+                  />
+                  <PreviewItem
+                    label="Yakıt"
+                    value={
+                      FUEL_OPTIONS.find((option) => option.value === fuel)
+                        ?.label ?? "—"
+                    }
+                  />
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-white/[0.07] pt-3">
+                  <span className="flex items-center gap-1 text-[9px] text-ink-500">
+                    <StarBadge />
+                    {user.rating.toFixed(1)} puan · {user.totalTrips} sefer
+                  </span>
+                  <span className="text-[9px] text-ink-500">
+                    {formatDateLong(user.createdAt)}
+                  </span>
+                </div>
+              </div>
+            </SpotlightCard>
+
+            <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
+              <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+                <Lock className="h-3 w-3 text-sol" />
+                Güven katmanları
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {[
+                  {
+                    title: "Kimlik doğrulama",
+                    description: "Ad, ehliyet ve araç sahipliği eşleşir.",
+                    done: user.kycVerified,
+                    icon: <CreditCard className="h-3.5 w-3.5" />,
+                  },
+                  {
+                    title: "Escrow koruması",
+                    description: "Ödeme 100 m geofence'e kadar kilitli kalır.",
+                    done: true,
+                    icon: <Lock className="h-3.5 w-3.5" />,
+                  },
+                  {
+                    title: "Araç kaydı",
+                    description: "Plaka ve koltuk kapasitesi ilanlarda görünür.",
+                    done: hasVehicle,
+                    icon: <CarFront className="h-3.5 w-3.5" />,
+                  },
+                ].map((item) => (
+                  <div key={item.title} className="flex items-start gap-2.5">
+                    <span
+                      className={cn(
+                        "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border",
+                        item.done
+                          ? "border-sol/20 bg-sol/[0.06] text-sol"
+                          : "border-white/[0.07] bg-white/[0.02] text-ink-500"
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-semibold text-white">
+                          {item.title}
+                        </span>
+                        {item.done && (
+                          <Check className="h-3 w-3 text-sol" />
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-[9px] leading-relaxed text-ink-500">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          ) : (
-            <button
-              onClick={handleKyc}
-              className="w-full py-2.5 rounded-lg font-bold text-white flex items-center justify-center gap-2"
-              style={{
-                background: "linear-gradient(135deg, #14F195, #9945FF)",
-              }}
-            >
-              <ShieldCheck size={16} />
-              KYC Doğrulamayı Tamamla (Demo)
-            </button>
-          )}
+
+            <div className="rounded-2xl border border-iris/20 bg-iris/[0.04] p-3.5">
+              <div className="flex items-start gap-2">
+                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-iris" />
+                <p className="text-[9px] leading-relaxed text-ink-400">
+                  Yüklediğin belgeler yalnızca bu tarayıcıda saklanır. Gerçek
+                  üretim ortamında şifreli depolama ve KVKK uyumlu saklama
+                  kullanılır.
+                </p>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
     </div>
   );
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-400">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function CheckRow({ label, done }: { label: string; done: boolean }) {
+  return (
+    <div className="flex items-center justify-between text-[9px]">
+      <span className="text-ink-400">{label}</span>
+      {done ? (
+        <span className="flex items-center gap-1 font-semibold text-sol">
+          <Check className="h-3 w-3" />
+          Tamam
+        </span>
+      ) : (
+        <span className="flex items-center gap-1 text-ink-500">
+          <span className="h-1.5 w-1.5 rounded-full bg-ink-500" />
+          Eksik
+        </span>
+      )}
+    </div>
+  );
+}
+
+function PreviewItem({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div>
+      <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+        {label}
+      </div>
+      <div
+        className={cn(
+          "mt-0.5 truncate text-[10px] font-semibold text-white",
+          mono && "mono-num"
+        )}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function StarBadge() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3 w-3 fill-gold" aria-hidden="true">
+      <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6z" />
+    </svg>
+  );
+}
+
+function initialsOf(value: string): string {
+  return value
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }

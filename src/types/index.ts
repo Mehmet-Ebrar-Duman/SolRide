@@ -15,13 +15,19 @@ export type EscrowStatus =
 
 export type UserTier = "ELITE" | "PRO" | "EXPLORER" | "STANDARD";
 
+export type TransactionMode = "devnet" | "demo";
+
+export type BadgeAccent = "emerald" | "violet" | "amber" | "sky";
+
 export interface Badge {
   id: string;
   name: string;
-  emoji: string;
+  /** Lucide icon key used by the custom badge renderer. */
+  icon: string;
   description: string;
   unlockedAt: string; // ISO date
   type: "location" | "achievement" | "tier";
+  accent?: BadgeAccent;
 }
 
 export interface Vehicle {
@@ -30,12 +36,15 @@ export interface Vehicle {
   plate: string;
   seats: number;
   year?: number;
+  color?: string;
+  fuel?: "electric" | "hybrid" | "petrol" | "diesel";
 }
 
 export interface UserProfile {
   id: string;
   name: string;
-  avatar: string; // emoji
+  /** Two-letter initials — rendered as a typographic avatar. */
+  avatar: string;
   rating: number;
   totalTrips: number;
   badges: Badge[];
@@ -47,6 +56,7 @@ export interface UserProfile {
   vehicle?: Vehicle;
   kycVerified: boolean;
   licenseUploaded: boolean;
+  licenseFileName?: string;
   createdAt: string;
 }
 
@@ -84,6 +94,7 @@ export interface Listing {
   reservedBy?: string;
   reservedAt?: string;
   lockedRates?: ExchangeRates;
+  notes?: string;
 }
 
 export interface ExternalUserProfile {
@@ -106,6 +117,14 @@ export interface ExchangeRates {
   lockedAt?: string;
 }
 
+export interface EscrowProof {
+  signature: string;
+  mode: TransactionMode;
+  wallet?: string;
+  escrowWallet: string;
+  lockedAt: string;
+}
+
 export interface ActiveTrip {
   id: string;
   listingId: string;
@@ -122,6 +141,8 @@ export interface ActiveTrip {
   netEarningsSOL?: number;
   sosActivated?: boolean;
   userRole: UserRole; // role user played in this trip
+  escrowProof?: EscrowProof;
+  releasedAt?: string;
 }
 
 export interface CompletedTrip {
@@ -141,6 +162,7 @@ export interface CompletedTrip {
   commissionSOL: number;
   cashbackSOL: number;
   userRole: UserRole;
+  escrowProof?: EscrowProof;
 }
 
 export interface LeaderboardEntry {
@@ -154,6 +176,29 @@ export interface LeaderboardEntry {
   tier: UserTier;
   co2SavedKg: number;
   badges: number;
+}
+
+export interface Coupon {
+  id: string;
+  brand: string;
+  title: string;
+  description: string;
+  discount: string;
+  code: string;
+  minBadges: number;
+  minRank?: number;
+  icon: string;
+  accent: BadgeAccent;
+}
+
+export interface Review {
+  id: string;
+  author: string;
+  avatar: string;
+  role: UserRole;
+  rating: number;
+  text: string;
+  date: string;
 }
 
 export type SidebarTab =

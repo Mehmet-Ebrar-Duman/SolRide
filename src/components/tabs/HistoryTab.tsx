@@ -1,203 +1,785 @@
 "use client";
-import React from "react";
-import { History, MapPin, Leaf, Award, Star, Car, User } from "lucide-react";
+
+import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowUpRight,
+  Award,
+  BadgeCheck,
+  CalendarDays,
+  CarFront,
+  Check,
+  Compass,
+  History,
+  Leaf,
+  Lock,
+  Route,
+  Sparkles,
+  Star,
+  Ticket,
+  Trophy,
+  UserRound,
+  Wallet,
+} from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
-import { convert, CURRENCY_SYMBOLS, BADGE_LIBRARY } from "@/lib/utils";
-import { MapView } from "@/components/map/MapView";
+import { SpotlightCard } from "@/components/ui/card";
+import { StatCard } from "@/components/ui/stat";
+import { TierBadge } from "@/components/ui/tier-badge";
+import { BadgeIcon } from "@/components/ui/badge-icon";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  BADGE_LIBRARY,
+  COUPON_LIBRARY,
+  MOCK_REVIEWS,
+  TIER_CONFIG,
+  formatCurrency,
+  formatDateLong,
+  formatDistance,
+  formatNumber,
+  getUnlockedCoupons,
+} from "@/lib/utils";
+import { DynamicIcon } from "@/components/ui/icon-map";
+import { cn } from "@/lib/cn";
+
+const ACCENT_CLASSES: Record<string, string> = {
+  emerald: "border-sol/20 bg-sol/[0.06] text-sol",
+  violet: "border-iris/20 bg-iris/[0.06] text-iris",
+  amber: "border-gold/20 bg-gold/[0.06] text-gold",
+  sky: "border-sky-400/20 bg-sky-400/[0.06] text-sky-400",
+};
 
 export function HistoryTab() {
-  const { state } = useApp();
-  const trips = state.completedTrips;
+  const { state, dispatch } = useApp();
+  const [section, setSection] = useState<"trips" | "badges" | "coupons">(
+    "trips"
+  );
+
   const user = state.user;
+  const allBadges = useMemo(() => Object.values(BADGE_LIBRARY), []);
+  const unlockedIds = useMemo(
+    () => new Set(user.badges.map((badge) => badge.id)),
+    [user.badges]
+  );
+  const coupons = useMemo(
+    () => getUnlockedCoupons(user.badges.length, user.leaderboardRank),
+    [user.badges.length, user.leaderboardRank]
+  );
+  const locationBadges = user.badges.filter(
+    (badge) => badge.type === "location"
+  ).length;
 
-  const [selectedTripIdx, setSelectedTripIdx] = React.useState<number | null>(null);
-  const selectedTrip = selectedTripIdx !== null ? trips[selectedTripIdx] : null;
+  const nextTier = useMemo(() => {
+    if (user.leaderboardRank <= 10) return null;
+    if (user.leaderboardRank <= 100) {
+      return {
+        target: 10,
+        label: "Elit",
+        need: user.leaderboardRank - 10,
+      };
+    }
+    if (user.leaderboardRank <= 1000) {
+      return { target: 100, label: "Pro", need: user.leaderboardRank - 100 };
+    }
+    return {
+      target: 1000,
+      label: "Kaşif",
+      need: user.leaderboardRank - 1000,
+    };
+  }, [user.leaderboardRank]);
 
-  if (trips.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-4"
-        style={{ background: "#0B0F19" }}>
-        <History size={48} style={{ color: "#2a3550" }} />
-        <div className="text-center">
-          <h3 className="font-bold text-white mb-1">Henüz Yolculuk Yok</h3>
-          <p className="text-sm" style={{ color: "#94a3b8" }}>
-            Tamamlanan yolculuklar ve rozetler burada görünür.
-          </p>
-        </div>
-      </div>
+  function claimCoupon(couponId: string) {
+    const coupon = COUPON_LIBRARY.find((item) => item.id === couponId);
+    dispatch({ type: "CLAIM_COUPON", payload: couponId });
+    toast.success(
+      `${coupon?.brand ?? "Kupon"} kuponu cüzdanına eklendi. Kod: ${
+        coupon?.code ?? ""
+      }`
     );
   }
 
   return (
-    <div className="flex h-full overflow-hidden">
-      {/* Left: Trips list + badges */}
-      <div
-        className="flex flex-col overflow-y-auto"
-        style={{
-          width: "360px",
-          minWidth: "320px",
-          background: "#131A2A",
-          borderRight: "1px solid #2a3550",
-        }}
-      >
-        {/* Stats summary */}
-        <div
-          className="p-4 border-b grid grid-cols-3 gap-3"
-          style={{ borderColor: "#2a3550" }}
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 sm:px-6 sm:pt-6">
+        {/* ─── Profile hero ─────────────────────────────────────────────── */}
+        <SpotlightCard
+          color="sol"
+          className="relative overflow-hidden rounded-3xl p-5 sm:p-6"
         >
-          <div
-            className="p-2 rounded-lg text-center"
-            style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-          >
-            <div className="text-lg font-bold" style={{ color: "#14F195" }}>
-              {user.totalTrips}
-            </div>
-            <div className="text-xs" style={{ color: "#94a3b8" }}>Toplam Sefer</div>
-          </div>
-          <div
-            className="p-2 rounded-lg text-center"
-            style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-          >
-            <div className="text-lg font-bold" style={{ color: "#9945FF" }}>
-              {user.badges.length}
-            </div>
-            <div className="text-xs" style={{ color: "#94a3b8" }}>Rozet</div>
-          </div>
-          <div
-            className="p-2 rounded-lg text-center"
-            style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-          >
-            <div className="text-lg font-bold" style={{ color: "#14F195" }}>
-              {user.co2SavedKg.toFixed(1)}
-            </div>
-            <div className="text-xs" style={{ color: "#94a3b8" }}>kg CO₂</div>
-          </div>
-        </div>
+          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-sol/[0.1] blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-iris/[0.08] blur-3xl" />
 
-        {/* Badge Collection */}
-        {user.badges.length > 0 && (
-          <div className="p-3 border-b" style={{ borderColor: "#2a3550" }}>
-            <div className="text-xs font-medium mb-2 flex items-center gap-1" style={{ color: "#9945FF" }}>
-              <Award size={13} />
-              Mekan & Başarı Rozetleri
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {user.badges.map((badge) => (
-                <div
-                  key={badge.id}
-                  className="badge-card"
-                  title={badge.description}
-                >
-                  <div className="text-2xl mb-1">{badge.emoji}</div>
-                  <div className="text-xs font-medium text-white truncate">{badge.name}</div>
-                  <div className="text-xs mt-0.5" style={{ color: "#94a3b8" }}>
-                    {new Date(badge.unlockedAt).toLocaleDateString("tr-TR")}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* CO2 bar */}
-        <div
-          className="p-3 border-b"
-          style={{ borderColor: "#2a3550" }}
-        >
-          <div className="flex items-center gap-1.5 mb-2 text-xs font-medium" style={{ color: "#14F195" }}>
-            <Leaf size={13} />
-            Toplam CO₂ Tasarrufu
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 rounded-full" style={{ background: "#2a3550" }}>
-              <div
-                className="h-2 rounded-full"
-                style={{
-                  width: `${Math.min(100, (user.co2SavedKg / 100) * 100)}%`,
-                  background: "linear-gradient(90deg, #14F195, #9945FF)",
-                }}
-              />
-            </div>
-            <span className="text-sm font-bold" style={{ color: "#14F195" }}>
-              {user.co2SavedKg.toFixed(1)} kg
-            </span>
-          </div>
-          <div className="text-xs mt-1" style={{ color: "#94a3b8" }}>
-            Yaklaşık {(user.co2SavedKg / 0.12).toFixed(0)} km karbonsuz yolculuk
-          </div>
-        </div>
-
-        {/* Trip list */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-3 text-xs font-medium" style={{ color: "#94a3b8" }}>
-            Tamamlanan Seferler ({trips.length})
-          </div>
-          {trips.map((trip, idx) => (
-            <div
-              key={trip.id}
-              onClick={() => setSelectedTripIdx(idx === selectedTripIdx ? null : idx)}
-              className="mx-3 mb-3 p-3 rounded-xl cursor-pointer transition-all"
-              style={{
-                background: idx === selectedTripIdx ? "#1a2235" : "#0B0F19",
-                border: `1px solid ${idx === selectedTripIdx ? "#9945FF" : "#2a3550"}`,
-              }}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1.5">
-                  {trip.userRole === "driver" ? (
-                    <Car size={13} style={{ color: "#9945FF" }} />
-                  ) : (
-                    <User size={13} style={{ color: "#14F195" }} />
-                  )}
-                  <span className="text-xs font-medium text-white">
-                    {trip.userRole === "driver" ? "Sürücü" : "Yolcu"} olarak
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center gap-3.5">
+              <div className="relative">
+                <Avatar
+                  name={user.name}
+                  initials={user.avatar}
+                  size="xl"
+                  verified={user.kycVerified}
+                />
+                <span className="absolute -bottom-1 -right-1 rounded-lg border border-obsidian bg-surface-raised px-1.5 py-0.5">
+                  <span className="mono-num text-[9px] font-bold text-sol">
+                    #{user.leaderboardRank}
                   </span>
-                </div>
-                <div className="flex items-center gap-0.5 text-xs" style={{ color: "#FFD700" }}>
-                  <Star size={11} />
-                  {trip.driverRating.toFixed(1)}
-                </div>
-              </div>
-              <div className="text-xs font-medium text-white mb-1 truncate">{trip.origin.label}</div>
-              <div className="text-xs mb-2 truncate" style={{ color: "#94a3b8" }}>→ {trip.destination.label}</div>
-              <div className="flex items-center justify-between text-xs">
-                <span style={{ color: "#14F195" }}>◎{trip.priceSOL.toFixed(4)}</span>
-                <span style={{ color: "#94a3b8" }}>
-                  {new Date(trip.completedAt).toLocaleDateString("tr-TR")}
                 </span>
               </div>
-              {trip.earnedBadges.length > 0 && (
-                <div className="flex gap-1 mt-2">
-                  {trip.earnedBadges.map((b) => (
-                    <span key={b.id} title={b.name} className="text-sm">
-                      {b.emoji}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-semibold tracking-[-0.03em] text-white sm:text-2xl">
+                    {user.name}
+                  </h1>
+                  <TierBadge tier={user.tier} size="md" />
+                  {user.kycVerified && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-sol/20 bg-sol/[0.08] px-1.5 py-1 text-[8px] font-bold uppercase tracking-[0.12em] text-sol">
+                      <BadgeCheck className="h-2.5 w-2.5" />
+                      KYC
                     </span>
-                  ))}
+                  )}
                 </div>
-              )}
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-400">
+                  <span className="flex items-center gap-1">
+                    <Star className="h-3 w-3 fill-gold text-gold" />
+                    {user.rating.toFixed(1)} puan
+                  </span>
+                  <span>·</span>
+                  <span>{user.totalTrips} tamamlanan yolculuk</span>
+                  <span>·</span>
+                  <span>{formatNumber(user.co2SavedKg, 1)} kg CO₂</span>
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-1 text-[9px] text-ink-300">
+                    {user.badges.length} rozet
+                  </span>
+                  <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-1 text-[9px] text-ink-300">
+                    {locationBadges} mekân
+                  </span>
+                  <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-1 text-[9px] text-ink-300">
+                    {state.claimedCoupons.length} kupon
+                  </span>
+                </div>
+              </div>
             </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:min-w-[360px]">
+              <HeroMetric
+                label="Skor"
+                value={user.leaderboardScore.toLocaleString("tr-TR")}
+                icon={<Trophy className="h-3.5 w-3.5" />}
+                tone="sol"
+              />
+              <HeroMetric
+                label="Cashback"
+                value={formatCurrency(
+                  TIER_CONFIG[user.tier].cashbackRate * 100,
+                  "USD"
+                ).replace("$", "%")}
+                icon={<Wallet className="h-3.5 w-3.5" />}
+                tone="iris"
+              />
+              <HeroMetric
+                label="Aylık"
+                value={`${TIER_CONFIG[user.tier].monthlyRewardSOL} SOL`}
+                icon={<Sparkles className="h-3.5 w-3.5" />}
+                tone="gold"
+              />
+            </div>
+          </div>
+
+          {nextTier && (
+            <div className="relative mt-5 flex flex-col gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-sol" />
+                <p className="text-[10px] text-ink-300">
+                  <span className="font-semibold text-white">
+                    {nextTier.label}
+                  </span>{" "}
+                  seviyesine{" "}
+                  <span className="mono-num font-semibold text-sol">
+                    {nextTier.need}
+                  </span>{" "}
+                  sıra kaldı.
+                </p>
+              </div>
+              <div className="w-full sm:w-40">
+                <Progress
+                  value={
+                    ((user.leaderboardRank - nextTier.target) /
+                      (nextTier.target === 10 ? 90 : 900)) *
+                    100
+                  }
+                  tone="sol"
+                />
+              </div>
+            </div>
+          )}
+        </SpotlightCard>
+
+        {/* ─── Stats ────────────────────────────────────────────────────── */}
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            label="Toplam yolculuk"
+            value={
+              <AnimatedNumber
+                value={user.totalTrips}
+                format={(value) => formatNumber(value)}
+              />
+            }
+            hint="Tamamlanan sefer"
+            icon={<Route className="h-4 w-4" />}
+            accent="sol"
+          />
+          <StatCard
+            label="CO₂ tasarrufu"
+            value={`${formatNumber(user.co2SavedKg, 1)} kg`}
+            hint="Paylaşımlı sürüşle önlendi"
+            icon={<Leaf className="h-4 w-4" />}
+            accent="sol"
+          />
+          <StatCard
+            label="Ortalama puan"
+            value={user.rating.toFixed(2)}
+            hint="Karşılıklı değerlendirme"
+            icon={<Star className="h-4 w-4" />}
+            accent="gold"
+          />
+          <StatCard
+            label="Rozet koleksiyonu"
+            value={`${user.badges.length}/${allBadges.length}`}
+            hint={`${locationBadges} mekân rozeti açıldı`}
+            icon={<Award className="h-4 w-4" />}
+            accent="iris"
+          />
+        </div>
+
+        {/* ─── Section switch ───────────────────────────────────────────── */}
+        <div className="mt-6 flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
+          {[
+            { id: "trips" as const, label: "Yolculuk geçmişi", icon: <History className="h-3.5 w-3.5" /> },
+            { id: "badges" as const, label: "Rozet vitrini", icon: <Award className="h-3.5 w-3.5" /> },
+            { id: "coupons" as const, label: "Marka kuponları", icon: <Ticket className="h-3.5 w-3.5" /> },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSection(item.id)}
+              className={cn(
+                "relative flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors",
+                section === item.id
+                  ? "bg-white/[0.08] text-white"
+                  : "text-ink-400 hover:text-ink-200"
+              )}
+            >
+              {item.icon}
+              <span className="hidden sm:inline">{item.label}</span>
+              <span className="sm:hidden">
+                {item.id === "trips"
+                  ? "Geçmiş"
+                  : item.id === "badges"
+                    ? "Rozet"
+                    : "Kupon"}
+              </span>
+              {item.id === "coupons" && (
+                <span className="rounded-md bg-sol/10 px-1 py-0.5 text-[9px] text-sol">
+                  {coupons.filter((item) => item.unlocked).length}
+                </span>
+              )}
+            </button>
           ))}
         </div>
-      </div>
 
-      {/* Right: Map showing trip route */}
-      <div className="flex-1">
-        {selectedTrip ? (
-          <MapView
-            origin={selectedTrip.origin}
-            destination={selectedTrip.destination}
-          />
-        ) : (
+        {/* ─── Section content ──────────────────────────────────────────── */}
+        <div className="mt-4">
+          {section === "trips" && (
+            <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+              <div>
+                {state.completedTrips.length === 0 ? (
+                  <div className="rounded-2xl border border-white/[0.08] bg-surface/60">
+                    <EmptyState
+                      icon={<History className="h-7 w-7" />}
+                      title="Henüz tamamlanan yolculuk yok"
+                      description="İlk escrow yolculuğunu tamamladığında geçmiş, rozetler ve karbon tasarrufun burada birikir."
+                      action={
+                        <Button
+                          onClick={() =>
+                            dispatch({ type: "SET_TAB", payload: "find" })
+                          }
+                        >
+                          <Compass className="h-4 w-4" />
+                          Yolculuk bul
+                        </Button>
+                      }
+                      className="min-h-[360px]"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {state.completedTrips.map((trip, index) => (
+                      <motion.div
+                        key={trip.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: Math.min(index * 0.04, 0.2) }}
+                      >
+                        <SpotlightCard
+                          color={trip.userRole === "driver" ? "iris" : "sol"}
+                          className="p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-md border border-sol/20 bg-sol/[0.06] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-sol">
+                              <Check className="h-3 w-3" />
+                              Tamamlandı
+                            </span>
+                            <span className="flex items-center gap-1 text-[10px] text-ink-400">
+                              <CalendarDays className="h-3 w-3" />
+                              {formatDateLong(trip.completedAt)}
+                            </span>
+                          </div>
+
+                          <div className="mt-3 flex items-start gap-2.5">
+                            <div className="mt-1 flex flex-col items-center">
+                              <span className="h-2 w-2 rounded-full bg-sol shadow-[0_0_8px_#14F195]" />
+                              <span className="my-1 h-5 w-px bg-white/15" />
+                              <span className="h-2 w-2 rounded-full bg-iris shadow-[0_0_8px_#8B5CF6]" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-xs font-semibold text-white">
+                                {trip.origin.label}
+                              </div>
+                              <div className="my-1 text-[10px] text-ink-500">
+                                {formatDistance(trip.distanceKm)} ·{" "}
+                                {trip.userRole === "driver" ? "Sürücü" : "Yolcu"}
+                              </div>
+                              <div className="truncate text-xs font-semibold text-white">
+                                {trip.destination.label}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="mono-num text-sm font-semibold text-white">
+                                {formatCurrency(trip.priceSOL, "SOL")}
+                              </div>
+                              <div className="mono-num mt-0.5 text-[10px] text-ink-400">
+                                {formatCurrency(
+                                  trip.priceLocal,
+                                  trip.localCurrency
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sol/[0.06] px-1.5 py-1 text-[9px] text-sol">
+                              <Leaf className="h-3 w-3" />
+                              {formatNumber(trip.co2SavedKg, 1)} kg CO₂
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-1.5 py-1 text-[9px] text-ink-300">
+                              <Wallet className="h-3 w-3" />
+                              +{formatCurrency(trip.cashbackSOL, "SOL")} cashback
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-1.5 py-1 text-[9px] text-ink-300">
+                              <Star className="h-3 w-3 fill-gold text-gold" />
+                              {trip.driverRating}.0 / {trip.passengerRating}.0
+                            </span>
+                            {trip.earnedBadges.length > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-gold/[0.06] px-1.5 py-1 text-[9px] text-gold">
+                                <Award className="h-3 w-3" />
+                                {trip.earnedBadges.length} yeni rozet
+                              </span>
+                            )}
+                          </div>
+
+                          {trip.earnedBadges.length > 0 && (
+                            <div className="mt-3 flex items-center gap-2 border-t border-white/[0.06] pt-3">
+                              {trip.earnedBadges.map((badge) => (
+                                <BadgeIcon
+                                  key={badge.id}
+                                  badge={badge}
+                                  size="sm"
+                                />
+                              ))}
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[10px] font-semibold text-white">
+                                  {trip.earnedBadges[0].name}
+                                </div>
+                                <div className="truncate text-[9px] text-ink-500">
+                                  {trip.earnedBadges[0].description}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </SpotlightCard>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <aside className="space-y-4">
+                <ReviewsCard />
+                <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
+                  <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+                    <Trophy className="h-3 w-3 text-gold" />
+                    Seviye ekonomisi
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {(
+                      ["ELITE", "PRO", "EXPLORER", "STANDARD"] as const
+                    ).map((tier) => {
+                      const config = TIER_CONFIG[tier];
+                      const active = user.tier === tier;
+                      return (
+                        <div
+                          key={tier}
+                          className={cn(
+                            "flex items-center justify-between rounded-lg border px-2.5 py-2",
+                            active
+                              ? "border-white/[0.12] bg-white/[0.05]"
+                              : "border-transparent"
+                          )}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="grid h-6 w-6 place-items-center rounded-md border"
+                              style={{
+                                color: config.color,
+                                borderColor: `${config.color}33`,
+                                backgroundColor: `${config.color}12`,
+                              }}
+                            >
+                              <DynamicIcon
+                                name={config.icon}
+                                className="h-3 w-3"
+                              />
+                            </span>
+                            <div>
+                              <div className="text-[10px] font-semibold text-white">
+                                {config.label}
+                              </div>
+                              <div className="text-[8px] text-ink-500">
+                                {config.description}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="mono-num text-[10px] font-semibold text-sol">
+                              %{Math.round(config.cashbackRate * 100)}
+                            </div>
+                            <div className="mono-num text-[8px] text-ink-500">
+                              {config.monthlyRewardSOL} SOL/ay
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+
+          {section === "badges" && (
+            <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+              <SpotlightCard color="gold" className="p-4 sm:p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+                      <Award className="h-3 w-3 text-gold" />
+                      Mekân rozetleri
+                    </div>
+                    <h2 className="mt-1 text-base font-semibold tracking-[-0.02em] text-white">
+                      Keşif vitrini
+                    </h2>
+                  </div>
+                  <span className="mono-num rounded-lg border border-gold/20 bg-gold/[0.06] px-2 py-1 text-[10px] font-semibold text-gold">
+                    {user.badges.length} / {allBadges.length}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
+                  {allBadges.map((badge) => {
+                    const unlocked = unlockedIds.has(badge.id);
+                    const unlockedBadge = user.badges.find(
+                      (item) => item.id === badge.id
+                    );
+                    return (
+                      <div
+                        key={badge.id}
+                        className={cn(
+                          "group relative flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 text-center transition-colors",
+                          unlocked
+                            ? "border-white/[0.1] bg-white/[0.035]"
+                            : "border-white/[0.05] bg-white/[0.015]"
+                        )}
+                        title={badge.description}
+                      >
+                        <BadgeIcon
+                          badge={unlockedBadge ?? badge}
+                          unlocked={unlocked}
+                          size="md"
+                        />
+                        <div className="line-clamp-2 text-[9px] font-semibold leading-tight text-ink-200">
+                          {badge.name}
+                        </div>
+                        <div className="text-[8px] uppercase tracking-[0.1em] text-ink-500">
+                          {unlocked ? "Açıldı" : "Kilitli"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </SpotlightCard>
+
+              <div className="space-y-4">
+                <SpotlightCard color="sol" className="p-4">
+                  <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
+                    <Sparkles className="h-3 w-3" />
+                    Rozet nasıl kazanılır
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {[
+                      "Varış noktası mekân rozetiyle eşleşen bir yolculuk tamamla.",
+                      "Yolculuk sonunda karşılıklı 5 yıldız ver.",
+                      "Toplam 10 kg CO₂ tasarrufu eşiğini geç.",
+                      "Liderlik tablosunda ilk 10'a gir.",
+                    ].map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 text-[10px] leading-relaxed text-ink-300"
+                      >
+                        <span className="mt-1 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border border-sol/25 bg-sol/[0.08] text-sol">
+                          <Check className="h-2 w-2" />
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </SpotlightCard>
+
+                <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+                      Koleksiyon ilerlemesi
+                    </span>
+                    <span className="mono-num text-[10px] text-white">
+                      %{Math.round((user.badges.length / allBadges.length) * 100)}
+                    </span>
+                  </div>
+                  <div className="mt-2">
+                    <Progress
+                      value={(user.badges.length / allBadges.length) * 100}
+                      tone="gold"
+                    />
+                  </div>
+                  <p className="mt-2 text-[9px] leading-relaxed text-ink-500">
+                    Her yeni mekân rozeti liderlik skoruna +25 puan ekler.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {section === "coupons" && (
+            <div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold tracking-[-0.02em] text-white">
+                    Marka kuponları
+                  </h2>
+                  <p className="mt-0.5 text-[10px] text-ink-400">
+                    Rozet sayısı arttıkça yeni marka avantajları açılır.
+                  </p>
+                </div>
+                <span className="rounded-lg border border-sol/20 bg-sol/[0.06] px-2 py-1 text-[9px] font-semibold text-sol">
+                  {user.badges.length} rozet · {coupons.filter((c) => c.unlocked).length} açık
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {coupons.map(({ coupon, unlocked }) => {
+                  const claimed = state.claimedCoupons.includes(coupon.id);
+                  const accent =
+                    ACCENT_CLASSES[coupon.accent] ?? ACCENT_CLASSES.emerald;
+                  return (
+                    <div
+                      key={coupon.id}
+                      className={cn(
+                        "relative overflow-hidden rounded-2xl border p-4 transition-colors",
+                        unlocked
+                          ? "border-white/[0.1] bg-surface/70"
+                          : "border-white/[0.05] bg-surface/30"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl",
+                          coupon.accent === "emerald" && "bg-sol/[0.08]",
+                          coupon.accent === "violet" && "bg-iris/[0.08]",
+                          coupon.accent === "amber" && "bg-gold/[0.08]",
+                          coupon.accent === "sky" && "bg-sky-400/[0.08]"
+                        )}
+                      />
+                      <div className="relative flex items-start justify-between gap-2">
+                        <div
+                          className={cn(
+                            "grid h-10 w-10 place-items-center rounded-xl border",
+                            accent
+                          )}
+                        >
+                          <DynamicIcon name={coupon.icon} className="h-[18px] w-[18px]" />
+                        </div>
+                        <div className="text-right">
+                          <div className="mono-num text-lg font-semibold tracking-[-0.03em] text-white">
+                            {coupon.discount}
+                          </div>
+                          <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                            indirim
+                          </div>
+                        </div>
+                      </div>
+                      <div className="relative mt-3">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-semibold text-white">
+                            {coupon.brand}
+                          </span>
+                          {!unlocked && (
+                            <Lock className="h-3 w-3 text-ink-500" />
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[10px] text-ink-400">
+                          {coupon.title}
+                        </div>
+                        <p className="mt-1.5 line-clamp-2 text-[9px] leading-relaxed text-ink-500">
+                          {coupon.description}
+                        </p>
+                      </div>
+
+                      <div className="relative mt-3 border-t border-white/[0.06] pt-2.5">
+                        {unlocked ? (
+                          claimed ? (
+                            <div className="flex items-center justify-between">
+                              <span className="mono-num rounded-md border border-sol/20 bg-sol/[0.08] px-2 py-1 text-[10px] font-semibold tracking-[0.08em] text-sol">
+                                {coupon.code}
+                              </span>
+                              <span className="flex items-center gap-1 text-[9px] font-semibold text-sol">
+                                <Check className="h-3 w-3" />
+                                Alındı
+                              </span>
+                            </div>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="w-full"
+                              onClick={() => claimCoupon(coupon.id)}
+                            >
+                              <Ticket className="h-3.5 w-3.5" />
+                              Kuponu al
+                            </Button>
+                          )
+                        ) : (
+                          <div className="flex items-center justify-between text-[9px] text-ink-500">
+                            <span className="flex items-center gap-1">
+                              <Lock className="h-3 w-3" />
+                              {coupon.minBadges} rozet gerekli
+                            </span>
+                            <span className="mono-num">
+                              {user.badges.length}/{coupon.minBadges}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HeroMetric({
+  label,
+  value,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  tone: "sol" | "iris" | "gold";
+}) {
+  const toneClass = {
+    sol: "text-sol border-sol/20 bg-sol/[0.06]",
+    iris: "text-iris border-iris/20 bg-iris/[0.06]",
+    gold: "text-gold border-gold/20 bg-gold/[0.06]",
+  }[tone];
+
+  return (
+    <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5">
+      <div className={cn("inline-flex rounded-md border p-1", toneClass)}>
+        {icon}
+      </div>
+      <div className="mono-num mt-1.5 truncate text-sm font-semibold text-white">
+        {value}
+      </div>
+      <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+        {label}
+      </div>
+    </div>
+  );
+}
+
+function ReviewsCard() {
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+          <Star className="h-3 w-3 fill-gold text-gold" />
+          Son yorumlar
+        </span>
+        <span className="text-[9px] text-ink-500">
+          {MOCK_REVIEWS.length} yorum
+        </span>
+      </div>
+      <div className="mt-3 space-y-3">
+        {MOCK_REVIEWS.slice(0, 3).map((review) => (
           <div
-            className="w-full h-full flex flex-col items-center justify-center gap-4"
-            style={{ background: "#0B0F19" }}
+            key={review.id}
+            className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5"
           >
-            <MapPin size={40} style={{ color: "#2a3550" }} />
-            <p className="text-sm" style={{ color: "#94a3b8" }}>
-              Bir yolculuğu seçin — rota haritada görünür
+            <div className="flex items-center gap-2">
+              <Avatar name={review.author} initials={review.avatar} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[10px] font-semibold text-white">
+                  {review.author}
+                </div>
+                <div className="flex items-center gap-1 text-[8px] text-ink-500">
+                  {review.role === "driver" ? (
+                    <CarFront className="h-2.5 w-2.5" />
+                  ) : (
+                    <UserRound className="h-2.5 w-2.5" />
+                  )}
+                  {review.role === "driver" ? "Sürücü" : "Yolcu"}
+                  <span>·</span>
+                  <span className="flex items-center gap-0.5">
+                    <Star className="h-2 w-2 fill-gold text-gold" />
+                    {review.rating}.0
+                  </span>
+                </div>
+              </div>
+            </div>
+            <p className="mt-2 line-clamp-2 text-[9px] leading-relaxed text-ink-400">
+              {review.text}
             </p>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );

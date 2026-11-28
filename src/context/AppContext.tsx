@@ -11,16 +11,19 @@ import {
   Badge,
   CompletedTrip,
   Currency,
+  EscrowProof,
   EscrowStatus,
   ExchangeRates,
+  LeaderboardEntry,
   Listing,
   SidebarTab,
   UserProfile,
   UserRole,
 } from "@/types";
 import {
-  BASE_RATES,
   BADGE_LIBRARY,
+  BASE_RATES,
+  badgeForDestination,
   buildDefaultUserProfile,
   buildMockLeaderboard,
   buildSeedListings,
@@ -29,7 +32,6 @@ import {
   calculateLeaderboardScore,
   getTierByRank,
 } from "@/lib/utils";
-import type { LeaderboardEntry } from "@/types";
 
 // ─── State Shape ──────────────────────────────────────────────────────────────
 interface AppState {
@@ -42,58 +44,77 @@ interface AppState {
   leaderboard: LeaderboardEntry[];
   rates: ExchangeRates;
   activeSidebarTab: SidebarTab;
+  claimedCoupons: string[];
+  hydrated: boolean;
   // UI state (not persisted)
   reserveModalListingId: string | null;
   ratingModalTripId: string | null;
   sosModalActive: boolean;
 }
 
-const STORAGE_KEY = "solride_v1";
+const STORAGE_KEY = "solride_v2";
 
-function loadFromStorage(): Partial<AppState> {
-  if (typeof window === "undefined") return {};
+function loadFromStorage(): Partial<AppState> | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) return null;
     return JSON.parse(raw) as Partial<AppState>;
   } catch {
-    return {};
+    return null;
   }
 }
 
 function saveToStorage(state: AppState) {
   if (typeof window === "undefined") return;
-  // Destructure to omit UI-only state from persistence
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { reserveModalListingId: _r, ratingModalTripId: _rt, sosModalActive: _s, ...rest } =
-    state;
+  const persisted: Partial<AppState> = { ...state };
+  delete persisted.reserveModalListingId;
+  delete persisted.ratingModalTripId;
+  delete persisted.sosModalActive;
+  delete persisted.hydrated;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
   } catch {}
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
 type Action =
+  | { type: "HYDRATE"; payload: Partial<AppState> }
   | { type: "SET_ROLE"; payload: UserRole }
   | { type: "SET_CURRENCY"; payload: Currency }
   | { type: "SET_TAB"; payload: SidebarTab }
   | { type: "ADD_LISTING"; payload: Listing }
   | { type: "REMOVE_LISTING"; payload: string }
-  | { type: "RESERVE_LISTING"; payload: { listingId: string; passengerCount: number } }
+  | {
+      type: "RESERVE_LISTING";
+      payload: {
+        listingId: string;
+        passengerCount: number;
+        escrowProof?: EscrowProof;
+      };
+    }
   | { type: "SET_ACTIVE_TRIP"; payload: ActiveTrip | null }
   | { type: "UPDATE_ESCROW"; payload: EscrowStatus }
   | { type: "UPDATE_GPS_DISTANCE"; payload: number }
   | { type: "ACTIVATE_SOS" }
-  | { type: "COMPLETE_TRIP"; payload: { driverRating: number; passengerRating: number } }
+  | {
+      type: "COMPLETE_TRIP";
+      payload: { driverRating: number; passengerRating: number };
+    }
   | { type: "SET_RESERVE_MODAL"; payload: string | null }
   | { type: "SET_RATING_MODAL"; payload: string | null }
   | { type: "SET_SOS_MODAL"; payload: boolean }
   | { type: "UPDATE_USER_PROFILE"; payload: Partial<UserProfile> }
+  | { type: "CLAIM_COUPON"; payload: string }
   | { type: "RESET_DEMO" };
 
 // ─── Reducer ──────────────────────────────────────────────────────────────────
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case "HYDRATE": {
+      return mergeWithStorage(state, action.payload);
+    }
+
     case "SET_ROLE":
       return { ...state, activeRole: action.payload };
 
@@ -113,7 +134,7 @@ function reducer(state: AppState, action: Action): AppState {
       };
 
     case "RESERVE_LISTING": {
-      const { listingId, passengerCount } = action.payload;
+      const { listingId, passengerCount, escrowProof } = action.payload;
       const listing = state.listings.find((l) => l.id === listingId);
       if (!listing) return state;
 
@@ -127,7 +148,10 @@ function reducer(state: AppState, action: Action): AppState {
         status: "RESERVED",
         reservedBy: state.user.id,
         reservedAt: new Date().toISOString(),
-        currentPassengers: passengerCount,
+        currentPassengers:
+          listing.type === "DRIVER_OFFER"
+            ? passengerCount
+            : listing.currentPassengers ?? passengerCount,
         lockedRates,
       };
 
@@ -145,9 +169,8 @@ function reducer(state: AppState, action: Action): AppState {
         estimatedArrival: eta,
         distanceToDestinationMeters: listing.distanceKm * 1000,
         userRole:
-          listing.type === "DRIVER_OFFER"
-            ? "passenger"
-            : "driver",
+          listing.type === "DRIVER_OFFER" ? "passenger" : "driver",
+        escrowProof,
       };
 
       return {
@@ -173,12 +196,16 @@ function reducer(state: AppState, action: Action): AppState {
 
     case "UPDATE_GPS_DISTANCE": {
       if (!state.activeTrip) return state;
-      const dist = action.payload;
+      const dist = Math.max(0, Math.round(action.payload));
       let escrowStatus = state.activeTrip.escrowStatus;
+      let releasedAt = state.activeTrip.releasedAt;
+      let ratingModalTripId = state.ratingModalTripId;
 
-      // Auto-trigger escrow release at <=100m
+      // Auto-trigger escrow release + rating modal at <=100m
       if (dist <= 100 && escrowStatus === "LOCKED") {
         escrowStatus = "RELEASED_TO_DRIVER";
+        releasedAt = new Date().toISOString();
+        ratingModalTripId = state.activeTrip.id;
       }
 
       return {
@@ -187,7 +214,9 @@ function reducer(state: AppState, action: Action): AppState {
           ...state.activeTrip,
           distanceToDestinationMeters: dist,
           escrowStatus,
+          releasedAt,
         },
+        ratingModalTripId,
       };
     }
 
@@ -225,31 +254,47 @@ function reducer(state: AppState, action: Action): AppState {
       const co2 = calculateCo2Saved(distKm);
       const userCashback =
         trip.userRole === "driver" ? driverCashback : passengerCashback;
+      const userNet = trip.userRole === "driver" ? driverNet : 0;
 
-      // Determine location badge
+      // Determine earned badges
       const earnedBadges: Badge[] = [];
-      const destLabel = listing.destination.label.toLowerCase();
-      if (destLabel.includes("agra") || destLabel.includes("taj"))
-        earnedBadges.push({ ...BADGE_LIBRARY.taj_mahal, unlockedAt: new Date().toISOString() });
-      if (destLabel.includes("assos"))
-        earnedBadges.push({ ...BADGE_LIBRARY.assos, unlockedAt: new Date().toISOString() });
-      if (destLabel.includes("sabiha") || destLabel.includes("saw"))
-        earnedBadges.push({ ...BADGE_LIBRARY.sabiha, unlockedAt: new Date().toISOString() });
-      if (destLabel.includes("delhi") || destLabel.includes("igi"))
-        earnedBadges.push({ ...BADGE_LIBRARY.delhi_airport, unlockedAt: new Date().toISOString() });
+      const destBadge = badgeForDestination(listing.destination.label);
+      if (destBadge) earnedBadges.push(destBadge);
 
-      const isFirstRide = state.user.totalTrips === 0;
-      if (isFirstRide)
-        earnedBadges.push({ ...BADGE_LIBRARY.first_ride, unlockedAt: new Date().toISOString() });
+      if (state.user.totalTrips === 0)
+        earnedBadges.push({
+          ...BADGE_LIBRARY.first_ride,
+          unlockedAt: new Date().toISOString(),
+        });
 
-      if (action.payload.driverRating === 5 || action.payload.passengerRating === 5)
-        earnedBadges.push({ ...BADGE_LIBRARY.five_star, unlockedAt: new Date().toISOString() });
+      if (
+        action.payload.driverRating === 5 ||
+        action.payload.passengerRating === 5
+      )
+        earnedBadges.push({
+          ...BADGE_LIBRARY.five_star,
+          unlockedAt: new Date().toISOString(),
+        });
 
       const newTotalTrips = state.user.totalTrips + 1;
       const newCo2 = state.user.co2SavedKg + co2;
+
+      if (newCo2 >= 10 && state.user.co2SavedKg < 10)
+        earnedBadges.push({
+          ...BADGE_LIBRARY.eco_hero,
+          unlockedAt: new Date().toISOString(),
+        });
+
+      if (newTotalTrips >= 10 && state.user.totalTrips < 10)
+        earnedBadges.push({
+          ...BADGE_LIBRARY.road_warrior,
+          unlockedAt: new Date().toISOString(),
+        });
+
       const newBadges = [...state.user.badges, ...earnedBadges].filter(
         (b, idx, arr) => arr.findIndex((x) => x.id === b.id) === idx
       );
+
       const avgRating =
         (state.user.rating * state.user.totalTrips +
           (trip.userRole === "passenger"
@@ -257,20 +302,58 @@ function reducer(state: AppState, action: Action): AppState {
             : action.payload.passengerRating)) /
         newTotalTrips;
 
-      const newScore = calculateLeaderboardScore(newTotalTrips, newBadges.length, avgRating);
-      const newRank = Math.max(1, state.user.leaderboardRank - 1); // demo: improve rank
-      const newTier = getTierByRank(newRank);
+      const newScore = calculateLeaderboardScore(
+        newTotalTrips,
+        newBadges.length,
+        avgRating
+      );
+
+      // Update leaderboard and derive a real global rank
+      const entriesWithUser = state.leaderboard.map((entry) =>
+        entry.id === state.user.id
+          ? {
+              ...entry,
+              score: newScore,
+              totalTrips: newTotalTrips,
+              co2SavedKg: newCo2,
+              badges: newBadges.length,
+              rating: parseFloat(avgRating.toFixed(2)),
+            }
+          : entry
+      );
+      const sortedLeaderboard = entriesWithUser
+        .sort((a, b) => b.score - a.score)
+        .map((entry, index) => ({
+          ...entry,
+          rank: index + 1,
+          tier: getTierByRank(index + 1),
+        }));
+      const myRank =
+        sortedLeaderboard.find((e) => e.id === state.user.id)?.rank ??
+        state.user.leaderboardRank;
+      const newTier = getTierByRank(myRank);
+
+      if (myRank <= 10)
+        earnedBadges.push({
+          ...BADGE_LIBRARY.elite_tier,
+          unlockedAt: new Date().toISOString(),
+        });
+
+      const finalBadges = [...newBadges, ...earnedBadges].filter(
+        (b, idx, arr) => arr.findIndex((x) => x.id === b.id) === idx
+      );
 
       const updatedUser: UserProfile = {
         ...state.user,
         totalTrips: newTotalTrips,
         co2SavedKg: newCo2,
-        badges: newBadges,
+        badges: finalBadges,
         rating: parseFloat(avgRating.toFixed(2)),
         leaderboardScore: newScore,
-        leaderboardRank: newRank,
+        leaderboardRank: myRank,
         tier: newTier,
-        solBalance: state.user.solBalance + userCashback + (trip.userRole === "driver" ? driverNet : 0),
+        solBalance:
+          state.user.solBalance + userCashback + userNet,
       };
 
       const completedTrip: CompletedTrip = {
@@ -290,17 +373,11 @@ function reducer(state: AppState, action: Action): AppState {
         commissionSOL: commission,
         cashbackSOL: userCashback,
         userRole: trip.userRole,
+        escrowProof: trip.escrowProof,
       };
 
       const updatedListings = state.listings.map((l) =>
         l.id === trip.listingId ? { ...l, status: "COMPLETED" as const } : l
-      );
-
-      // Update leaderboard
-      const updatedLeaderboard = state.leaderboard.map((entry) =>
-        entry.id === state.user.id
-          ? { ...entry, score: newScore, rank: newRank, tier: newTier, totalTrips: newTotalTrips, co2SavedKg: newCo2, badges: newBadges.length }
-          : entry
       );
 
       return {
@@ -309,7 +386,20 @@ function reducer(state: AppState, action: Action): AppState {
         activeTrip: null,
         completedTrips: [completedTrip, ...state.completedTrips],
         listings: updatedListings,
-        leaderboard: updatedLeaderboard,
+        leaderboard: sortedLeaderboard.map((entry) =>
+          entry.id === state.user.id
+            ? {
+                ...entry,
+                score: newScore,
+                rank: myRank,
+                tier: newTier,
+                totalTrips: newTotalTrips,
+                co2SavedKg: newCo2,
+                badges: finalBadges.length,
+                rating: updatedUser.rating,
+              }
+            : entry
+        ),
         activeSidebarTab: "history",
         ratingModalTripId: null,
       };
@@ -327,8 +417,15 @@ function reducer(state: AppState, action: Action): AppState {
     case "UPDATE_USER_PROFILE":
       return { ...state, user: { ...state.user, ...action.payload } };
 
+    case "CLAIM_COUPON":
+      if (state.claimedCoupons.includes(action.payload)) return state;
+      return {
+        ...state,
+        claimedCoupons: [...state.claimedCoupons, action.payload],
+      };
+
     case "RESET_DEMO": {
-      const freshState = buildInitialState();
+      const freshState: AppState = { ...buildInitialState(), hydrated: true };
       saveToStorage(freshState);
       return freshState;
     }
@@ -340,33 +437,46 @@ function reducer(state: AppState, action: Action): AppState {
 
 // ─── Build Initial State ──────────────────────────────────────────────────────
 function buildInitialState(): AppState {
+  const user = buildDefaultUserProfile();
   return {
-    user: buildDefaultUserProfile(),
+    user,
     activeRole: "passenger",
     selectedCurrency: "TRY",
     listings: buildSeedListings(),
     activeTrip: null,
     completedTrips: [],
-    leaderboard: buildMockLeaderboard(),
+    leaderboard: buildMockLeaderboard(user),
     rates: BASE_RATES,
     activeSidebarTab: "find",
+    claimedCoupons: [],
+    hydrated: false,
     reserveModalListingId: null,
     ratingModalTripId: null,
     sosModalActive: false,
   };
 }
 
-function mergeWithStorage(base: AppState, stored: Partial<AppState>): AppState {
+function mergeWithStorage(
+  base: AppState,
+  stored: Partial<AppState>
+): AppState {
   return {
     ...base,
     ...(stored.user && { user: stored.user }),
     ...(stored.activeRole && { activeRole: stored.activeRole }),
-    ...(stored.selectedCurrency && { selectedCurrency: stored.selectedCurrency }),
+    ...(stored.selectedCurrency && {
+      selectedCurrency: stored.selectedCurrency,
+    }),
     ...(stored.listings && { listings: stored.listings }),
     ...(stored.activeTrip !== undefined && { activeTrip: stored.activeTrip }),
     ...(stored.completedTrips && { completedTrips: stored.completedTrips }),
     ...(stored.leaderboard && { leaderboard: stored.leaderboard }),
     ...(stored.rates && { rates: stored.rates }),
+    ...(stored.activeSidebarTab && {
+      activeSidebarTab: stored.activeSidebarTab,
+    }),
+    ...(stored.claimedCoupons && { claimedCoupons: stored.claimedCoupons }),
+    hydrated: true,
     // Reset UI state
     reserveModalListingId: null,
     ratingModalTripId: null,
@@ -383,16 +493,16 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, () => {
-    const base = buildInitialState();
-    if (typeof window === "undefined") return base;
-    const stored = loadFromStorage();
-    return mergeWithStorage(base, stored);
-  });
+  const [state, dispatch] = useReducer(reducer, undefined, buildInitialState);
 
-  // Persist to localStorage on every state change
   useEffect(() => {
-    saveToStorage(state);
+    const stored = loadFromStorage();
+    dispatch({ type: "HYDRATE", payload: stored ?? {} });
+  }, []);
+
+  // Persist to localStorage after hydration
+  useEffect(() => {
+    if (state.hydrated) saveToStorage(state);
   }, [state]);
 
   const value = useMemo(() => ({ state, dispatch }), [state]);

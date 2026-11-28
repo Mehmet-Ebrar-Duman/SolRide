@@ -1,66 +1,76 @@
 "use client";
-import React from "react";
+
+import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Zap,
-  Car,
-  User,
+  CarFront,
+  Check,
   ChevronDown,
   Plus,
   RefreshCw,
-  Wallet,
+  UserRound,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
+import { Segmented } from "@/components/ui/segmented";
+import { WalletHud } from "@/components/ui/wallet-hud";
+import { Logo } from "@/components/ui/logo";
+import { SolanaMark } from "@/components/ui/solana-mark";
 import {
-  buildSeedListings,
+  CURRENCIES,
+  CURRENCY_NAMES,
   CURRENCY_SYMBOLS,
   MOCK_EXTERNAL_USERS,
-  buildDefaultUserProfile,
-  buildMockLeaderboard,
-  BASE_RATES,
+  convert,
 } from "@/lib/utils";
-import { Currency, UserRole } from "@/types";
-
-const CURRENCIES: Currency[] = ["TRY", "INR", "USD", "EUR", "SOL"];
+import type { Currency, UserRole } from "@/types";
+import { cn } from "@/lib/cn";
 
 export function Header() {
   const { state, dispatch } = useApp();
-  const [currencyOpen, setCurrencyOpen] = React.useState(false);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  function handleRoleToggle() {
-    dispatch({
-      type: "SET_ROLE",
-      payload: state.activeRole === "passenger" ? "driver" : "passenger",
-    });
-  }
+  useEffect(() => {
+    if (!currencyOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setCurrencyOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [currencyOpen]);
 
-  function handleCurrencySelect(c: Currency) {
-    dispatch({ type: "SET_CURRENCY", payload: c });
+  function handleCurrencySelect(currency: Currency) {
+    dispatch({ type: "SET_CURRENCY", payload: currency });
     setCurrencyOpen(false);
   }
 
   function addSampleDriverListing() {
-    // Hintli Sürücü İlanı #2 (farklı rota)
     const now = new Date();
+    const driver = MOCK_EXTERNAL_USERS[4];
+    const amount = 1800;
     dispatch({
       type: "ADD_LISTING",
       payload: {
         id: `listing_demo_${Date.now()}`,
         type: "DRIVER_OFFER",
-        driverId: "ext_aarav",
-        driverProfile: MOCK_EXTERNAL_USERS[0],
+        driverId: driver.id,
+        driverProfile: driver,
         origin: {
           lat: 19.0896,
           lng: 72.8656,
-          label: "Mumbai Chhatrapati Shivaji Maharaj Airport",
+          label: "Mumbai CSMIA",
         },
         destination: { lat: 18.5204, lng: 73.8567, label: "Pune Station" },
         distanceKm: 149,
         durationMin: 165,
         price: {
-          amount: 1800,
+          amount,
           currency: "INR",
-          solAmount: parseFloat((1800 / 84 * 0.0055).toFixed(6)),
-          usdAmount: parseFloat((1800 / 84).toFixed(4)),
+          solAmount: parseFloat(convert(amount, "INR", "SOL").toFixed(6)),
+          usdAmount: parseFloat(convert(amount, "INR", "USD").toFixed(4)),
         },
         maxPassengers: 4,
         currentPassengers: 0,
@@ -69,191 +79,230 @@ export function Header() {
         ).toISOString(),
         createdAt: now.toISOString(),
         status: "OPEN",
+        notes: "Havalimanı çıkışlı, bagaj desteği mevcut.",
       },
     });
+    toast.success("Örnek sürücü ilanı eklendi.");
   }
 
   function addSamplePassengerRequest() {
     const now = new Date();
+    const passenger = MOCK_EXTERNAL_USERS[3];
+    const amount = 350;
     dispatch({
       type: "ADD_LISTING",
       payload: {
         id: `listing_demo_pass_${Date.now()}`,
         type: "PASSENGER_REQUEST",
-        passengerId: "ext_zeynep",
-        passengerProfile: MOCK_EXTERNAL_USERS[1],
+        passengerId: passenger.id,
+        passengerProfile: passenger,
         origin: {
           lat: 41.0082,
           lng: 28.9784,
           label: "İstanbul Sultanahmet",
         },
         destination: {
-          lat: 41.0351,
-          lng: 28.9833,
-          label: "İstanbul Kapalıçarşı",
+          lat: 41.0422,
+          lng: 29.0094,
+          label: "İstanbul Beşiktaş",
         },
-        distanceKm: 3.5,
-        durationMin: 20,
+        distanceKm: 8.4,
+        durationMin: 24,
         price: {
-          amount: 120,
+          amount,
           currency: "TRY",
-          solAmount: parseFloat((120 / 34.5 * 0.0055).toFixed(6)),
-          usdAmount: parseFloat((120 / 34.5).toFixed(4)),
+          solAmount: parseFloat(convert(amount, "TRY", "SOL").toFixed(6)),
+          usdAmount: parseFloat(convert(amount, "TRY", "USD").toFixed(4)),
         },
         maxPassengers: 2,
         currentPassengers: 2,
         luggageCount: 1,
         departureTime: new Date(
-          now.getTime() + 30 * 60 * 1000
+          now.getTime() + 45 * 60 * 1000
         ).toISOString(),
         createdAt: now.toISOString(),
         status: "OPEN",
+        notes: "2 yolcu + 1 bavul. Boğaz hattı.",
       },
     });
+    toast.success("Örnek yolcu talebi eklendi.");
   }
 
   function resetDemo() {
     dispatch({ type: "RESET_DEMO" });
+    toast.success("Demo verileri sıfırlandı.");
   }
 
   return (
-    <header
-      className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0"
-      style={{ background: "#131A2A", borderColor: "#2a3550" }}
-    >
-      {/* Logo */}
-      <div className="flex items-center gap-2">
-        <div
-          className="w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{ background: "linear-gradient(135deg, #9945FF, #14F195)" }}
-        >
-          <Zap size={16} className="text-white" />
+    <header className="relative z-40 flex h-16 shrink-0 items-center gap-2 border-b border-white/[0.06] bg-obsidian/70 px-3 backdrop-blur-xl sm:gap-3 sm:px-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <Logo />
+        <div className="hidden h-6 w-px bg-white/[0.08] sm:block" />
+        <div className="hidden items-center gap-1.5 rounded-full border border-sol/20 bg-sol/[0.06] px-2.5 py-1 sm:flex">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sol opacity-70" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-sol" />
+          </span>
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-sol">
+            Devnet
+          </span>
+          <SolanaMark className="h-3 w-3 text-sol/70" />
         </div>
-        <span className="font-bold text-lg gradient-text">SolRide</span>
-        <span className="text-xs px-2 py-0.5 rounded-full ml-1"
-          style={{ background: "#0B0F19", color: "#14F195", border: "1px solid #14F19550" }}>
-          FAZ 1
-        </span>
       </div>
 
-      {/* Center controls */}
-      <div className="flex items-center gap-3">
-        {/* Role Toggle */}
+      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="hidden md:block">
+          <Segmented<UserRole>
+            options={[
+              {
+                value: "passenger",
+                label: "Yolcu",
+                icon: <UserRound className="h-3.5 w-3.5" />,
+              },
+              {
+                value: "driver",
+                label: "Sürücü",
+                icon: <CarFront className="h-3.5 w-3.5" />,
+              },
+            ]}
+            value={state.activeRole}
+            onChange={(role) => dispatch({ type: "SET_ROLE", payload: role })}
+            size="sm"
+            tone="sol"
+            className="w-[168px]"
+          />
+        </div>
+
         <button
-          onClick={handleRoleToggle}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
-          style={{
-            background: "#0B0F19",
-            border: "1px solid #2a3550",
-            color: "#e2e8f0",
-          }}
+          type="button"
+          onClick={() =>
+            dispatch({
+              type: "SET_ROLE",
+              payload: state.activeRole === "passenger" ? "driver" : "passenger",
+            })
+          }
+          className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-ink-300 transition-colors hover:text-white md:hidden"
+          aria-label="Rol değiştir"
+          title="Yolcu / Sürücü görünümü"
         >
           {state.activeRole === "passenger" ? (
-            <>
-              <User size={14} style={{ color: "#14F195" }} />
-              <span>Yolcu Görünümü</span>
-            </>
+            <UserRound className="h-4 w-4 text-sol" />
           ) : (
-            <>
-              <Car size={14} style={{ color: "#9945FF" }} />
-              <span>Sürücü Görünümü</span>
-            </>
+            <CarFront className="h-4 w-4 text-iris" />
           )}
-          <ChevronDown size={12} style={{ color: "#94a3b8" }} />
         </button>
 
-        {/* Currency Selector */}
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
           <button
-            onClick={() => setCurrencyOpen(!currencyOpen)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium"
-            style={{
-              background: "#0B0F19",
-              border: "1px solid #2a3550",
-              color: "#e2e8f0",
-            }}
+            type="button"
+            onClick={() => setCurrencyOpen((open) => !open)}
+            aria-expanded={currencyOpen}
+            className="flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/[0.06]"
           >
-            <span style={{ color: "#9945FF" }}>
+            <span className="mono-num text-sol">
               {CURRENCY_SYMBOLS[state.selectedCurrency]}
             </span>
             <span>{state.selectedCurrency}</span>
-            <ChevronDown size={12} style={{ color: "#94a3b8" }} />
+            <ChevronDown
+              className={cn(
+                "h-3 w-3 text-ink-400 transition-transform",
+                currencyOpen && "rotate-180"
+              )}
+            />
           </button>
-          {currencyOpen && (
-            <div
-              className="absolute top-full mt-1 right-0 rounded-lg overflow-hidden shadow-2xl z-50 py-1"
-              style={{ background: "#131A2A", border: "1px solid #2a3550", minWidth: "100px" }}
-            >
-              {CURRENCIES.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => handleCurrencySelect(c)}
-                  className="w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-opacity-80"
-                  style={{
-                    color: state.selectedCurrency === c ? "#14F195" : "#e2e8f0",
-                    background:
-                      state.selectedCurrency === c ? "#0B0F19" : "transparent",
-                  }}
-                >
-                  <span>{CURRENCY_SYMBOLS[c]}</span>
-                  <span>{c}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <AnimatePresence>
+            {currencyOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                transition={{ duration: 0.16 }}
+                className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-white/[0.1] bg-surface-raised p-1.5 shadow-float"
+              >
+                <div className="px-2.5 py-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+                  Para birimi
+                </div>
+                {CURRENCIES.map((currency) => {
+                  const active = state.selectedCurrency === currency;
+                  return (
+                    <button
+                      key={currency}
+                      type="button"
+                      onClick={() => handleCurrencySelect(currency)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
+                        active
+                          ? "bg-sol/[0.08]"
+                          : "hover:bg-white/[0.05]"
+                      )}
+                    >
+                      <span className="mono-num grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-sm text-sol">
+                        {CURRENCY_SYMBOLS[currency]}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-semibold text-white">
+                          {currency}
+                        </span>
+                        <span className="block truncate text-[10px] text-ink-400">
+                          {CURRENCY_NAMES[currency]}
+                        </span>
+                      </span>
+                      {active && <Check className="h-3.5 w-3.5 text-sol" />}
+                    </button>
+                  );
+                })}
+                <div className="mt-1 border-t border-white/[0.06] px-2.5 py-2">
+                  <p className="text-[9px] leading-relaxed text-ink-500">
+                    Kur rezervasyon anında kilitlenir.
+                  </p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Demo Controls */}
-        <div
-          className="flex items-center gap-1 px-2 py-1 rounded-lg"
-          style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-        >
-          <span className="text-xs mr-1" style={{ color: "#94a3b8" }}>Demo:</span>
+        <div className="hidden items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.02] p-1 xl:flex">
           <button
+            type="button"
             onClick={addSampleDriverListing}
-            title="Örnek Hintli Sürücü İlanı Ekle"
-            className="px-2 py-1 rounded text-xs flex items-center gap-1 hover:opacity-80"
-            style={{ background: "#9945FF20", color: "#9945FF", border: "1px solid #9945FF50" }}
+            title="Örnek sürücü ilanı ekle"
+            aria-label="Örnek sürücü ilanı ekle"
+            className="grid h-7 w-7 place-items-center rounded-lg text-ink-400 transition-colors hover:bg-iris/10 hover:text-iris"
           >
-            <Car size={12} />
-            <span className="hidden sm:inline">+Sürücü</span>
+            <Plus className="h-3.5 w-3.5" />
           </button>
           <button
+            type="button"
             onClick={addSamplePassengerRequest}
-            title="Örnek Yolcu Talebi Ekle"
-            className="px-2 py-1 rounded text-xs flex items-center gap-1 hover:opacity-80"
-            style={{ background: "#14F19520", color: "#14F195", border: "1px solid #14F19550" }}
+            title="Örnek yolcu talebi ekle"
+            aria-label="Örnek yolcu talebi ekle"
+            className="grid h-7 w-7 place-items-center rounded-lg text-ink-400 transition-colors hover:bg-sol/10 hover:text-sol"
           >
-            <User size={12} />
-            <span className="hidden sm:inline">+Yolcu</span>
+            <UserRound className="h-3.5 w-3.5" />
           </button>
+          <span className="mx-0.5 h-4 w-px bg-white/[0.08]" />
           <button
+            type="button"
             onClick={resetDemo}
-            title="Demo Verilerini Sıfırla"
-            className="px-2 py-1 rounded text-xs flex items-center gap-1 hover:opacity-80"
-            style={{ background: "#ef444420", color: "#ef4444", border: "1px solid #ef444450" }}
+            title="Demo verilerini sıfırla"
+            aria-label="Demo verilerini sıfırla"
+            className="grid h-7 w-7 place-items-center rounded-lg text-ink-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
-            <RefreshCw size={12} />
-            <span className="hidden sm:inline">Sıfırla</span>
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
         </div>
-      </div>
 
-      {/* Wallet */}
-      <div
-        className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
-        style={{ background: "#0B0F19", border: "1px solid #9945FF50" }}
-      >
-        <Wallet size={14} style={{ color: "#9945FF" }} />
-        <div className="text-xs">
-          <div className="font-medium" style={{ color: "#e2e8f0" }}>
-            Demo Cüzdan Bağlı
-          </div>
-          <div style={{ color: "#9945FF" }}>
-            7xKX...9sWp | ◎{state.user.solBalance.toFixed(2)} SOL
-          </div>
-        </div>
-        <div className="w-2 h-2 rounded-full pulse-dot" style={{ background: "#14F195" }} />
+        <button
+          type="button"
+          onClick={resetDemo}
+          title="Demo verilerini sıfırla"
+          aria-label="Demo verilerini sıfırla"
+          className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-ink-400 transition-colors hover:border-red-500/20 hover:bg-red-500/10 hover:text-red-400 xl:hidden"
+        >
+          <RefreshCw className="h-4 w-4" />
+        </button>
+
+        <WalletHud />
       </div>
     </header>
   );

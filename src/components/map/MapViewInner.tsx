@@ -1,72 +1,54 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+
+import React, { useEffect, useMemo } from "react";
 import {
+  Circle,
   MapContainer,
-  TileLayer,
   Marker,
-  Popup,
   Polyline,
+  Popup,
+  TileLayer,
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
 import { Coordinates } from "@/types";
 
-// Fix Leaflet default icon URLs (avoid broken marker images)
-const createDivIcon = (color: string, label: string) =>
-  L.divIcon({
-    className: "",
-    html: `
-      <div style="
-        background: ${color};
-        width: 32px;
-        height: 32px;
-        border-radius: 50% 50% 50% 0;
-        transform: rotate(-45deg);
-        border: 3px solid white;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      ">
-        <div style="
-          transform: rotate(45deg);
-          color: white;
-          font-size: 12px;
-          font-weight: bold;
-          text-align: center;
-          line-height: 1;
-        ">${label}</div>
-      </div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 32],
-    popupAnchor: [0, -32],
-  });
+type PinTone = "emerald" | "violet" | "gold" | "sky";
 
-function FitBounds({
-  points,
-}: {
-  points: [number, number][];
-}) {
+function createPin(tone: PinTone): L.DivIcon {
+  return L.divIcon({
+    className: "",
+    html: `<div class="sol-pin sol-pin--${tone}"><span class="sol-pin__ring"></span><span class="sol-pin__core"></span></div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    popupAnchor: [0, -18],
+  });
+}
+
+function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
+
   useEffect(() => {
     if (points.length >= 2) {
-      map.fitBounds(points, { padding: [40, 40] });
+      map.fitBounds(points, { padding: [64, 64], maxZoom: 11 });
     } else if (points.length === 1) {
-      map.setView(points[0], 12);
+      map.setView(points[0], 11);
     }
   }, [map, points]);
+
   return null;
 }
 
 interface MapViewInnerProps {
   origin?: Coordinates;
   destination?: Coordinates;
-  extraMarkers?: { coords: Coordinates; color: string; label: string }[];
+  extraMarkers?: { coords: Coordinates; tone: PinTone; label: string }[];
   showRoute?: boolean;
   routePoints?: [number, number][];
   height?: string;
   center?: [number, number];
   zoom?: number;
+  showGeofence?: boolean;
 }
 
 export function MapViewInner({
@@ -78,82 +60,153 @@ export function MapViewInner({
   height = "100%",
   center = [39.9, 32.8],
   zoom = 5,
+  showGeofence = false,
 }: MapViewInnerProps) {
-  const originIcon = createDivIcon("#14F195", "A");
-  const destinationIcon = createDivIcon("#9945FF", "B");
+  const originIcon = useMemo(() => createPin("emerald"), []);
+  const destinationIcon = useMemo(() => createPin("violet"), []);
 
-  const allPoints: [number, number][] = [];
-  if (origin) allPoints.push([origin.lat, origin.lng]);
-  if (destination) allPoints.push([destination.lat, destination.lng]);
+  const allPoints = useMemo<[number, number][]>(() => {
+    const points: [number, number][] = [];
+    if (origin) points.push([origin.lat, origin.lng]);
+    if (destination) points.push([destination.lat, destination.lng]);
+    return points;
+  }, [origin, destination]);
 
   const linePoints: [number, number][] =
     routePoints.length > 0
       ? routePoints
       : allPoints.length === 2
-      ? allPoints
-      : [];
+        ? allPoints
+        : [];
+
+  const fitPoints = useMemo<[number, number][]>(() => {
+    if (showRoute && allPoints.length > 0) return allPoints;
+    if (extraMarkers.length > 0) {
+      return extraMarkers.map((marker) => [
+        marker.coords.lat,
+        marker.coords.lng,
+      ]);
+    }
+    return allPoints;
+  }, [showRoute, allPoints, extraMarkers]);
 
   return (
     <MapContainer
       center={center}
       zoom={zoom}
       style={{ height, width: "100%" }}
-      zoomControl={true}
+      zoomControl
+      scrollWheelZoom
+      attributionControl
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+        subdomains="abcd"
+        maxZoom={20}
       />
 
-      {allPoints.length > 0 && <FitBounds points={allPoints} />}
+      {fitPoints.length > 0 && <FitBounds points={fitPoints} />}
+
+      {linePoints.length >= 2 && (
+        <>
+          <Polyline
+            positions={linePoints}
+            pathOptions={{
+              color: "#14F195",
+              weight: 9,
+              opacity: 0.1,
+              lineCap: "round",
+            }}
+          />
+          <Polyline
+            positions={linePoints}
+            pathOptions={{
+              color: "#14F195",
+              weight: 2.5,
+              opacity: 0.95,
+              lineCap: "round",
+            }}
+          />
+          <Polyline
+            positions={linePoints}
+            pathOptions={{
+              color: "#09090B",
+              weight: 1,
+              opacity: 0.55,
+              dashArray: "2 14",
+              lineCap: "round",
+            }}
+          />
+        </>
+      )}
+
+      {showGeofence && destination && (
+        <Circle
+          center={[destination.lat, destination.lng]}
+          radius={100}
+          pathOptions={{
+            color: "#14F195",
+            weight: 1,
+            opacity: 0.55,
+            fillColor: "#14F195",
+            fillOpacity: 0.08,
+            dashArray: "4 6",
+          }}
+        />
+      )}
 
       {origin && (
         <Marker position={[origin.lat, origin.lng]} icon={originIcon}>
           <Popup>
-            <div style={{ background: "#131A2A", padding: "8px", borderRadius: "8px", color: "#e2e8f0", minWidth: "150px" }}>
-              <div style={{ color: "#14F195", fontWeight: "bold", marginBottom: "4px" }}>🟢 Başlangıç</div>
-              <div style={{ fontSize: "12px" }}>{origin.label}</div>
+            <div className="space-y-1">
+              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
+                Başlangıç
+              </div>
+              <div className="text-xs font-semibold text-white">
+                {origin.label}
+              </div>
             </div>
           </Popup>
         </Marker>
       )}
 
       {destination && (
-        <Marker position={[destination.lat, destination.lng]} icon={destinationIcon}>
+        <Marker
+          position={[destination.lat, destination.lng]}
+          icon={destinationIcon}
+        >
           <Popup>
-            <div style={{ background: "#131A2A", padding: "8px", borderRadius: "8px", color: "#e2e8f0", minWidth: "150px" }}>
-              <div style={{ color: "#9945FF", fontWeight: "bold", marginBottom: "4px" }}>🟣 Varış</div>
-              <div style={{ fontSize: "12px" }}>{destination.label}</div>
+            <div className="space-y-1">
+              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-iris">
+                Varış
+              </div>
+              <div className="text-xs font-semibold text-white">
+                {destination.label}
+              </div>
             </div>
           </Popup>
         </Marker>
       )}
 
-      {extraMarkers.map((m, i) => (
+      {extraMarkers.map((marker, index) => (
         <Marker
-          key={i}
-          position={[m.coords.lat, m.coords.lng]}
-          icon={createDivIcon(m.color, m.label)}
+          key={`${marker.coords.label}-${index}`}
+          position={[marker.coords.lat, marker.coords.lng]}
+          icon={createPin(marker.tone)}
         >
           <Popup>
-            <div style={{ background: "#131A2A", padding: "8px", borderRadius: "8px", color: "#e2e8f0" }}>
-              {m.coords.label}
+            <div className="space-y-1">
+              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                {marker.label}
+              </div>
+              <div className="text-xs font-semibold text-white">
+                {marker.coords.label}
+              </div>
             </div>
           </Popup>
         </Marker>
       ))}
-
-      {linePoints.length >= 2 && (
-        <Polyline
-          positions={linePoints}
-          pathOptions={{
-            color: "#9945FF",
-            weight: 4,
-            opacity: 0.8,
-            dashArray: "8 4",
-          }}
-        />
-      )}
     </MapContainer>
   );
 }

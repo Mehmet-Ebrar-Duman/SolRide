@@ -1,36 +1,67 @@
 "use client";
-import React, { useState, useEffect, useCallback } from "react";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  MapPin,
-  Clock,
-  Users,
-  Car,
-  User,
+  AlertTriangle,
+  ArrowLeftRight,
+  ArrowRight,
   Briefcase,
   Calculator,
+  CarFront,
   ChevronDown,
+  Clock,
+  Info,
+  Loader2,
+  MapPin,
+  Minus,
   Plus,
-  ArrowRight,
+  Route,
+  Sparkles,
+  UserRound,
+  Users,
+  Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
-import { Currency, Coordinates, Listing } from "@/types";
-import {
-  convert,
-  CURRENCY_SYMBOLS,
-  CURRENCY_NAMES,
-  PRESET_LOCATIONS,
-  getSuggestedPriceRange,
-  getRouteInfo,
-  formatCurrency,
-  BASE_RATES,
-} from "@/lib/utils";
 import { MapView } from "@/components/map/MapView";
+import { Button } from "@/components/ui/button";
+import {
+  CURRENCIES,
+  CURRENCY_NAMES,
+  CURRENCY_SYMBOLS,
+  PRESET_LOCATIONS,
+  convert,
+  formatCurrency,
+  formatDistance,
+  formatDuration,
+  getRouteInfo,
+  getSuggestedPriceRange,
+} from "@/lib/utils";
+import type { Coordinates, Currency, Listing } from "@/types";
+import { cn } from "@/lib/cn";
 
-const CURRENCIES: Currency[] = ["TRY", "INR", "USD", "EUR", "SOL"];
+const QUICK_ROUTES: { label: string; origin: Coordinates; destination: Coordinates }[] = [
+  {
+    label: "İstanbul → Sabiha",
+    origin: PRESET_LOCATIONS[9],
+    destination: PRESET_LOCATIONS[8],
+  },
+  {
+    label: "Çanakkale → Assos",
+    origin: PRESET_LOCATIONS[4],
+    destination: PRESET_LOCATIONS[5],
+  },
+  {
+    label: "Delhi → Agra",
+    origin: PRESET_LOCATIONS[0],
+    destination: PRESET_LOCATIONS[1],
+  },
+];
 
 export function CreateListingTab() {
   const { state, dispatch } = useApp();
   const isDriver = state.activeRole === "driver";
+  const needsVehicle = isDriver && !state.user.vehicle;
 
   const [origin, setOrigin] = useState<Coordinates | null>(null);
   const [destination, setDestination] = useState<Coordinates | null>(null);
@@ -38,7 +69,9 @@ export function CreateListingTab() {
   const [priceCurrency, setPriceCurrency] = useState<Currency>(
     state.selectedCurrency
   );
-  const [maxPassengers, setMaxPassengers] = useState(2);
+  const [maxPassengers, setMaxPassengers] = useState(
+    state.user.vehicle?.seats ?? 3
+  );
   const [luggageCount, setLuggageCount] = useState(0);
   const [departureTime, setDepartureTime] = useState(() => {
     const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
@@ -49,27 +82,31 @@ export function CreateListingTab() {
     durationMin: number;
   } | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
-  const [originSearch, setOriginSearch] = useState("");
-  const [destSearch, setDestSearch] = useState("");
-  const [showOriginDropdown, setShowOriginDropdown] = useState(false);
-  const [showDestDropdown, setShowDestDropdown] = useState(false);
 
-  // Fetch route when both locations are set
+  useEffect(() => {
+    if (state.activeRole === "driver" && state.user.vehicle?.seats) {
+      setMaxPassengers(state.user.vehicle.seats);
+    }
+  }, [state.activeRole, state.user.vehicle?.seats]);
+
   useEffect(() => {
     if (!origin || !destination) {
       setRouteInfo(null);
       return;
     }
+    let cancelled = false;
     setRouteLoading(true);
-    getRouteInfo(origin, destination).then((info) => {
-      setRouteInfo(info);
-      setRouteLoading(false);
-    });
+    getRouteInfo(origin, destination)
+      .then((info) => {
+        if (!cancelled) setRouteInfo(info);
+      })
+      .finally(() => {
+        if (!cancelled) setRouteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [origin, destination]);
-
-  const suggestedRange = routeInfo
-    ? getSuggestedPriceRange(routeInfo.distanceKm, priceCurrency, state.rates)
-    : null;
 
   const priceNum = parseFloat(priceInput) || 0;
   const priceUSD =
@@ -77,50 +114,53 @@ export function CreateListingTab() {
       ? priceNum
       : convert(priceNum, priceCurrency, "USD", state.rates);
   const priceSOL = convert(priceUSD, "USD", "SOL", state.rates);
-  const priceOtherCurrency = state.selectedCurrency !== priceCurrency
-    ? convert(priceUSD, "USD", state.selectedCurrency, state.rates)
-    : null;
+  const priceDisplay = convert(priceUSD, "USD", state.selectedCurrency, state.rates);
 
-  const filteredOriginLocations = PRESET_LOCATIONS.filter((l) =>
-    l.label.toLowerCase().includes(originSearch.toLowerCase())
-  );
-  const filteredDestLocations = PRESET_LOCATIONS.filter((l) =>
-    l.label.toLowerCase().includes(destSearch.toLowerCase())
+  const suggestedRange = useMemo(
+    () =>
+      routeInfo
+        ? getSuggestedPriceRange(routeInfo.distanceKm, priceCurrency, state.rates)
+        : null,
+    [routeInfo, priceCurrency, state.rates]
   );
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!origin || !destination || priceNum <= 0 || !routeInfo) return;
+  const canSubmit =
+    Boolean(origin && destination && routeInfo) &&
+    priceNum > 0 &&
+    !routeLoading &&
+    !needsVehicle;
+
+  function applyQuickRoute(route: (typeof QUICK_ROUTES)[number]) {
+    setOrigin(route.origin);
+    setDestination(route.destination);
+  }
+
+  function handleSwap() {
+    setOrigin(destination);
+    setDestination(origin);
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!canSubmit || !origin || !destination || !routeInfo) return;
+
+    const profile = {
+      id: state.user.id,
+      name: state.user.name,
+      avatar: state.user.avatar,
+      rating: state.user.rating,
+      totalTrips: state.user.totalTrips,
+      kycVerified: state.user.kycVerified,
+      vehicle: state.user.vehicle,
+      tier: state.user.tier,
+    };
 
     const newListing: Listing = {
       id: `listing_user_${Date.now()}`,
       type: isDriver ? "DRIVER_OFFER" : "PASSENGER_REQUEST",
       ...(isDriver
-        ? {
-            driverId: state.user.id,
-            driverProfile: {
-              id: state.user.id,
-              name: state.user.name,
-              avatar: state.user.avatar,
-              rating: state.user.rating,
-              totalTrips: state.user.totalTrips,
-              kycVerified: state.user.kycVerified,
-              vehicle: state.user.vehicle,
-              tier: state.user.tier,
-            },
-          }
-        : {
-            passengerId: state.user.id,
-            passengerProfile: {
-              id: state.user.id,
-              name: state.user.name,
-              avatar: state.user.avatar,
-              rating: state.user.rating,
-              totalTrips: state.user.totalTrips,
-              kycVerified: state.user.kycVerified,
-              tier: state.user.tier,
-            },
-          }),
+        ? { driverId: state.user.id, driverProfile: profile }
+        : { passengerId: state.user.id, passengerProfile: profile }),
       origin,
       destination,
       distanceKm: routeInfo.distanceKm,
@@ -137,12 +177,17 @@ export function CreateListingTab() {
       departureTime: new Date(departureTime).toISOString(),
       createdAt: new Date().toISOString(),
       status: "OPEN",
+      notes: isDriver
+        ? "SolRide üzerinden oluşturulmuş sürücü ilanı."
+        : "SolRide üzerinden oluşturulmuş yolcu talebi.",
     };
 
     dispatch({ type: "ADD_LISTING", payload: newListing });
     dispatch({ type: "SET_TAB", payload: "find" });
+    toast.success(
+      isDriver ? "Sürücü ilanı yayınlandı." : "Yolcu talebi yayınlandı."
+    );
 
-    // Reset
     setOrigin(null);
     setDestination(null);
     setPriceInput("");
@@ -151,379 +196,540 @@ export function CreateListingTab() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* Left: Form */}
-      <div
-        className="flex flex-col overflow-y-auto"
-        style={{
-          width: "420px",
-          minWidth: "380px",
-          background: "#131A2A",
-          borderRight: "1px solid #2a3550",
-        }}
-      >
-        {/* Header */}
-        <div className="p-4 border-b" style={{ borderColor: "#2a3550" }}>
-          <div className="flex items-center gap-3 mb-2">
+      <section className="flex min-w-0 flex-1 flex-col overflow-y-auto border-r border-white/[0.06] bg-surface/30 lg:max-w-[480px]">
+        <div className="border-b border-white/[0.06] p-4 sm:p-5">
+          <div className="flex items-start gap-3">
             <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center"
-              style={{
-                background: isDriver ? "#9945FF20" : "#14F19520",
-                border: `1px solid ${isDriver ? "#9945FF50" : "#14F19550"}`,
-              }}
+              className={cn(
+                "grid h-11 w-11 shrink-0 place-items-center rounded-2xl border",
+                isDriver
+                  ? "border-iris/25 bg-iris/[0.08] text-iris"
+                  : "border-sol/25 bg-sol/[0.08] text-sol"
+              )}
             >
               {isDriver ? (
-                <Car size={18} style={{ color: "#9945FF" }} />
+                <CarFront className="h-5 w-5" />
               ) : (
-                <User size={18} style={{ color: "#14F195" }} />
+                <UserRound className="h-5 w-5" />
               )}
             </div>
             <div>
-              <h2 className="font-bold text-white">
-                {isDriver ? "Sürücü İlanı Oluştur" : "Yolcu Talebi Yayınla"}
-              </h2>
-              <p className="text-xs" style={{ color: "#94a3b8" }}>
+              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-500">
+                <Sparkles className="h-3 w-3 text-sol" />
+                Yeni ilan
+              </div>
+              <h1 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-white sm:text-2xl">
+                {isDriver ? "Sürücü ilanı oluştur" : "Yolcu talebi yayınla"}
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-ink-400">
                 {isDriver
-                  ? "Yolcuların bulabileceği bir sefer ilanı aç"
-                  : "Sürücülerin kabul edebileceği bir talep yayınla"}
+                  ? "Aracının kapasitesiyle bir sefer aç, yolcular rezerve etsin."
+                  : "Rotanı, kişi sayını ve teklifini yayınla; sürücüler kabul etsin."}
               </p>
             </div>
           </div>
+
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {QUICK_ROUTES.map((route) => (
+              <button
+                key={route.label}
+                type="button"
+                onClick={() => applyQuickRoute(route)}
+                className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-medium text-ink-300 transition-colors hover:border-sol/25 hover:bg-sol/[0.06] hover:text-sol"
+              >
+                {route.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4">
-          {/* Origin */}
-          <div className="relative">
-            <label className="text-xs font-medium mb-1 block" style={{ color: "#94a3b8" }}>
-              Başlangıç Noktası
-            </label>
-            <div className="relative">
-              <MapPin size={14} className="absolute left-3 top-3" style={{ color: "#14F195" }} />
-              <input
-                className="w-full pl-8 pr-3 py-2.5 rounded-lg text-sm bg-transparent outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: `1px solid ${origin ? "#14F195" : "#2a3550"}`,
-                  color: "#e2e8f0",
-                }}
-                placeholder="Şehir veya konum ara..."
-                value={origin ? origin.label : originSearch}
-                onChange={(e) => {
-                  setOriginSearch(e.target.value);
-                  setOrigin(null);
-                  setShowOriginDropdown(true);
-                }}
-                onFocus={() => setShowOriginDropdown(true)}
-              />
-            </div>
-            {showOriginDropdown && filteredOriginLocations.length > 0 && !origin && (
-              <div
-                className="absolute z-50 w-full mt-1 rounded-lg overflow-hidden shadow-2xl max-h-48 overflow-y-auto"
-                style={{ background: "#131A2A", border: "1px solid #2a3550" }}
-              >
-                {filteredOriginLocations.map((loc) => (
-                  <button
-                    type="button"
-                    key={loc.label}
-                    onClick={() => {
-                      setOrigin(loc);
-                      setOriginSearch(loc.label);
-                      setShowOriginDropdown(false);
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-opacity-50"
-                    style={{ color: "#e2e8f0" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#1a2235")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                  >
-                    <MapPin size={12} style={{ color: "#14F195" }} />
-                    {loc.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Destination */}
-          <div className="relative">
-            <label className="text-xs font-medium mb-1 block" style={{ color: "#94a3b8" }}>
-              Varış Noktası
-            </label>
-            <div className="relative">
-              <MapPin size={14} className="absolute left-3 top-3" style={{ color: "#9945FF" }} />
-              <input
-                className="w-full pl-8 pr-3 py-2.5 rounded-lg text-sm outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: `1px solid ${destination ? "#9945FF" : "#2a3550"}`,
-                  color: "#e2e8f0",
-                }}
-                placeholder="Şehir veya konum ara..."
-                value={destination ? destination.label : destSearch}
-                onChange={(e) => {
-                  setDestSearch(e.target.value);
-                  setDestination(null);
-                  setShowDestDropdown(true);
-                }}
-                onFocus={() => setShowDestDropdown(true)}
-              />
-            </div>
-            {showDestDropdown && filteredDestLocations.length > 0 && !destination && (
-              <div
-                className="absolute z-50 w-full mt-1 rounded-lg overflow-hidden shadow-2xl max-h-48 overflow-y-auto"
-                style={{ background: "#131A2A", border: "1px solid #2a3550" }}
-              >
-                {filteredDestLocations.map((loc) => (
-                  <button
-                    type="button"
-                    key={loc.label}
-                    onClick={() => {
-                      setDestination(loc);
-                      setDestSearch(loc.label);
-                      setShowDestDropdown(false);
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm flex items-center gap-2"
-                    style={{ color: "#e2e8f0" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#1a2235")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                  >
-                    <MapPin size={12} style={{ color: "#9945FF" }} />
-                    {loc.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Route Info */}
-          {routeLoading && (
-            <div className="flex items-center gap-2 text-xs" style={{ color: "#9945FF" }}>
-              <div className="w-4 h-4 border border-t-transparent rounded-full animate-spin" style={{ borderColor: "#9945FF", borderTopColor: "transparent" }} />
-              Rota hesaplanıyor (OSRM)...
-            </div>
-          )}
-          {routeInfo && !routeLoading && (
-            <div
-              className="p-3 rounded-lg"
-              style={{ background: "#0B0F19", border: "1px solid #2a3550" }}
-            >
-              <div className="flex items-center gap-4 text-sm">
-                <div>
-                  <span style={{ color: "#94a3b8" }}>Mesafe: </span>
-                  <span className="font-medium text-white">{routeInfo.distanceKm.toFixed(1)} km</span>
+        <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-5">
+          {needsVehicle && (
+            <div className="flex items-start gap-3 rounded-xl border border-gold/25 bg-gold/[0.06] p-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-white">
+                  Sürücü ilanı için araç gerekli
                 </div>
-                <div>
-                  <span style={{ color: "#94a3b8" }}>Süre: </span>
-                  <span className="font-medium text-white">~{routeInfo.durationMin} dk</span>
-                </div>
+                <p className="mt-1 text-[10px] leading-relaxed text-ink-400">
+                  Araç, plaka ve koltuk kapasitesini ekleyerek sürücü ilanı
+                  yayınlayabilirsin.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: "SET_TAB", payload: "kyc" })}
+                  className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-gold"
+                >
+                  Araç &amp; KYC&apos;ye git
+                  <ArrowRight className="h-3 w-3" />
+                </button>
               </div>
             </div>
           )}
 
-          {/* Price */}
           <div>
-            <label className="text-xs font-medium mb-1 block" style={{ color: "#94a3b8" }}>
-              Ücret (Araç/Yolculuk başı toplam)
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
-                className="flex-1 px-3 py-2.5 rounded-lg text-sm outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: `1px solid ${priceNum > 0 ? "#14F195" : "#2a3550"}`,
-                  color: "#e2e8f0",
-                }}
-                placeholder="0.00"
-              />
-              <select
-                value={priceCurrency}
-                onChange={(e) => setPriceCurrency(e.target.value as Currency)}
-                className="px-3 py-2.5 rounded-lg text-sm outline-none"
-                style={{
-                  background: "#0B0F19",
-                  border: "1px solid #2a3550",
-                  color: "#e2e8f0",
-                }}
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-400">
+                Rota
+              </label>
+              <button
+                type="button"
+                onClick={handleSwap}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[9px] font-medium text-ink-500 transition-colors hover:text-white"
               >
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c} style={{ background: "#0B0F19" }}>
-                    {CURRENCY_SYMBOLS[c]} {c}
-                  </option>
-                ))}
-              </select>
+                <ArrowLeftRight className="h-3 w-3" />
+                Yer değiştir
+              </button>
             </div>
+            <div className="space-y-2">
+              <LocationCombobox
+                label="Başlangıç"
+                value={origin}
+                onChange={setOrigin}
+                tone="sol"
+              />
+              <LocationCombobox
+                label="Varış"
+                value={destination}
+                onChange={setDestination}
+                tone="iris"
+              />
+            </div>
+          </div>
 
-            {/* Price preview */}
-            {priceNum > 0 && (
-              <div
-                className="mt-2 p-2.5 rounded-lg text-xs"
-                style={{ background: "#0B0F19", border: "1px solid #9945FF50" }}
-              >
-                <div className="flex items-center justify-between">
-                  <span style={{ color: "#94a3b8" }}>SOL karşılığı:</span>
-                  <span style={{ color: "#9945FF" }}>◎{priceSOL.toFixed(6)}</span>
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+            {routeLoading ? (
+              <div className="flex items-center gap-2 text-xs text-iris">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                OSRM rotası hesaplanıyor...
+              </div>
+            ) : routeInfo ? (
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.14em] text-ink-500">
+                    Mesafe
+                  </div>
+                  <div className="mono-num mt-1 text-sm font-semibold text-white">
+                    {formatDistance(routeInfo.distanceKm)}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between mt-1">
-                  <span style={{ color: "#94a3b8" }}>USD karşılığı:</span>
-                  <span style={{ color: "#14F195" }}>${priceUSD.toFixed(2)}</span>
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.14em] text-ink-500">
+                    Süre
+                  </div>
+                  <div className="mono-num mt-1 text-sm font-semibold text-white">
+                    {formatDuration(routeInfo.durationMin)}
+                  </div>
                 </div>
-                {priceOtherCurrency !== null && state.selectedCurrency !== priceCurrency && (
-                  <div className="flex items-center justify-between mt-1">
-                    <span style={{ color: "#94a3b8" }}>{state.selectedCurrency} karşılığı:</span>
-                    <span style={{ color: "#e2e8f0" }}>
-                      {CURRENCY_SYMBOLS[state.selectedCurrency]}{priceOtherCurrency.toFixed(2)}
-                    </span>
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.14em] text-ink-500">
+                    Kaynak
+                  </div>
+                  <div className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-sol">
+                    <Route className="h-3 w-3" />
+                    OSRM
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-[10px] text-ink-500">
+                <Info className="h-3.5 w-3.5" />
+                Başlangıç ve varış seçildiğinde mesafe otomatik hesaplanır.
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-400">
+              Zaman & kapasite
+            </label>
+            <div className="space-y-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+              <div>
+                <div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-400">
+                  <Clock className="h-3 w-3" />
+                  Kalkış saati
+                </div>
+                <input
+                  type="datetime-local"
+                  value={departureTime}
+                  onChange={(event) => setDepartureTime(event.target.value)}
+                  className="h-10 w-full rounded-lg border border-white/[0.08] bg-obsidian/60 px-3 text-xs text-white outline-none transition-colors focus:border-sol/30"
+                  style={{ colorScheme: "dark" }}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-400">
+                    <Users className="h-3 w-3" />
+                    {isDriver ? "Koltuk kapasitesi" : "Yolcu sayısı"}
+                  </div>
+                  <Stepper
+                    value={maxPassengers}
+                    min={1}
+                    max={isDriver ? 8 : 6}
+                    onChange={setMaxPassengers}
+                  />
+                </div>
+                {!isDriver && (
+                  <div>
+                    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-400">
+                      <Briefcase className="h-3 w-3" />
+                      Bagaj
+                    </div>
+                    <Stepper
+                      value={luggageCount}
+                      min={0}
+                      max={6}
+                      onChange={setLuggageCount}
+                    />
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Suggested range */}
+              {isDriver && state.user.vehicle && (
+                <div className="flex items-center gap-2 rounded-lg border border-iris/15 bg-iris/[0.05] px-2.5 py-2">
+                  <CarFront className="h-3.5 w-3.5 text-iris" />
+                  <span className="text-[10px] text-ink-300">
+                    {state.user.vehicle.brand} {state.user.vehicle.model}
+                  </span>
+                  <span className="ml-auto font-mono text-[9px] text-ink-500">
+                    {state.user.vehicle.plate}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-400">
+              Ücret · araç / yolculuk başı
+            </label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-sol">
+                  {CURRENCY_SYMBOLS[priceCurrency]}
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={priceInput}
+                  onChange={(event) => setPriceInput(event.target.value)}
+                  placeholder="0.00"
+                  className="mono-num h-11 w-full rounded-xl border border-white/[0.08] bg-obsidian/60 pl-9 pr-3 text-sm text-white outline-none transition-colors placeholder:text-ink-500 focus:border-sol/30"
+                />
+              </div>
+              <div className="relative">
+                <select
+                  value={priceCurrency}
+                  onChange={(event) =>
+                    setPriceCurrency(event.target.value as Currency)
+                  }
+                  className="h-11 appearance-none rounded-xl border border-white/[0.08] bg-obsidian/60 pl-3 pr-8 text-xs font-semibold text-white outline-none transition-colors focus:border-sol/30"
+                >
+                  {CURRENCIES.map((currency) => (
+                    <option key={currency} value={currency}>
+                      {currency}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
+              </div>
+            </div>
+
             {suggestedRange && (
-              <div
-                className="mt-2 p-2.5 rounded-lg text-xs"
-                style={{ background: "#14F19510", border: "1px solid #14F19530" }}
-              >
-                <div className="flex items-center gap-1 mb-1" style={{ color: "#14F195" }}>
-                  <Calculator size={11} />
-                  <span className="font-medium">Önerilen Adil Yakıt Paylaşım Aralığı</span>
+              <div className="mt-2 rounded-xl border border-sol/15 bg-sol/[0.04] p-3">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-sol">
+                  <Calculator className="h-3 w-3" />
+                  Adil yakıt paylaşım aralığı
                 </div>
-                <div style={{ color: "#94a3b8" }}>
-                  {CURRENCY_SYMBOLS[priceCurrency]}{suggestedRange.min} – {CURRENCY_SYMBOLS[priceCurrency]}{suggestedRange.max}
-                  &nbsp;· Öneri: <span style={{ color: "#14F195" }}>{CURRENCY_SYMBOLS[priceCurrency]}{suggestedRange.suggested}</span>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <div className="mono-num text-xs text-ink-300">
+                    {formatCurrency(suggestedRange.min, priceCurrency, state.rates)}{" "}
+                    –{" "}
+                    {formatCurrency(suggestedRange.max, priceCurrency, state.rates)}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPriceInput(String(suggestedRange.suggested))
+                    }
+                    className="rounded-md border border-sol/20 bg-sol/[0.08] px-2 py-1 text-[9px] font-semibold text-sol transition-colors hover:bg-sol/[0.14]"
+                  >
+                    Öneriyi uygula
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setPriceInput(String(suggestedRange.suggested))}
-                  className="mt-1 text-xs underline"
-                  style={{ color: "#14F195" }}
-                >
-                  Önerilen fiyatı kullan
-                </button>
+                <div className="mt-1 text-[9px] text-ink-500">
+                  Öneri: {formatCurrency(suggestedRange.suggested, priceCurrency, state.rates)} ·{" "}
+                  {CURRENCY_NAMES[priceCurrency]}
+                </div>
+              </div>
+            )}
+
+            {priceNum > 0 && (
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
+                  <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                    SOL
+                  </div>
+                  <div className="mono-num mt-0.5 text-[11px] font-semibold text-iris">
+                    {formatCurrency(priceSOL, "SOL")}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
+                  <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                    USD
+                  </div>
+                  <div className="mono-num mt-0.5 text-[11px] font-semibold text-white">
+                    {formatCurrency(priceUSD, "USD")}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
+                  <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                    {state.selectedCurrency}
+                  </div>
+                  <div className="mono-num mt-0.5 text-[11px] font-semibold text-sol">
+                    {formatCurrency(priceDisplay, state.selectedCurrency, state.rates)}
+                  </div>
+                </div>
               </div>
             )}
           </div>
 
-          {/* Passengers */}
-          <div>
-            <label className="text-xs font-medium mb-1 block" style={{ color: "#94a3b8" }}>
-              {isDriver ? "Maksimum Yolcu Kapasitesi" : "Binecek Yolcu Sayısı"}
-            </label>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMaxPassengers(Math.max(1, maxPassengers - 1))}
-                className="w-8 h-8 rounded-lg flex items-center justify-center font-bold"
-                style={{ background: "#0B0F19", border: "1px solid #2a3550", color: "#94a3b8" }}
-              >
-                -
-              </button>
-              <span className="text-lg font-bold text-white w-8 text-center">{maxPassengers}</span>
-              <button
-                type="button"
-                onClick={() => setMaxPassengers(Math.min(8, maxPassengers + 1))}
-                className="w-8 h-8 rounded-lg flex items-center justify-center font-bold"
-                style={{ background: "#0B0F19", border: "1px solid #2a3550", color: "#94a3b8" }}
-              >
-                +
-              </button>
-              <span className="text-xs" style={{ color: "#94a3b8" }}>kişi</span>
-            </div>
-          </div>
-
-          {/* Luggage (passenger only) */}
-          {!isDriver && (
-            <div>
-              <label className="text-xs font-medium mb-1 block" style={{ color: "#94a3b8" }}>
-                Bavul / Bagaj Sayısı
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setLuggageCount(Math.max(0, luggageCount - 1))}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center font-bold"
-                  style={{ background: "#0B0F19", border: "1px solid #2a3550", color: "#94a3b8" }}
-                >
-                  -
-                </button>
-                <span className="text-lg font-bold text-white w-8 text-center">{luggageCount}</span>
-                <button
-                  type="button"
-                  onClick={() => setLuggageCount(Math.min(6, luggageCount + 1))}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center font-bold"
-                  style={{ background: "#0B0F19", border: "1px solid #2a3550", color: "#94a3b8" }}
-                >
-                  +
-                </button>
-                <Briefcase size={14} style={{ color: "#94a3b8" }} />
-              </div>
-            </div>
-          )}
-
-          {/* Departure Time */}
-          <div>
-            <label className="text-xs font-medium mb-1 block" style={{ color: "#94a3b8" }}>
-              Kalkış Saati
-            </label>
-            <input
-              type="datetime-local"
-              value={departureTime}
-              onChange={(e) => setDepartureTime(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg text-sm outline-none"
-              style={{
-                background: "#0B0F19",
-                border: "1px solid #2a3550",
-                color: "#e2e8f0",
-                colorScheme: "dark",
-              }}
-            />
-          </div>
-
-          {/* Submit */}
-          <button
+          <Button
             type="submit"
-            disabled={!origin || !destination || priceNum <= 0 || !routeInfo || routeLoading}
-            className="w-full py-3 rounded-xl font-bold text-white flex items-center justify-center gap-2 transition-all"
-            style={{
-              background:
-                !origin || !destination || priceNum <= 0 || !routeInfo
-                  ? "#2a3550"
-                  : "linear-gradient(135deg, #9945FF, #14F195)",
-              cursor:
-                !origin || !destination || priceNum <= 0 || !routeInfo
-                  ? "not-allowed"
-                  : "pointer",
-            }}
+            size="lg"
+            shimmer
+            disabled={!canSubmit}
+            className="w-full"
           >
-            <Plus size={18} />
-            {isDriver ? "Sürücü İlanını Yayınla" : "Yolcu Talebini Yayınla"}
-            <ArrowRight size={18} />
-          </button>
+            <Plus className="h-4 w-4" />
+            {isDriver ? "Sürücü ilanını yayınla" : "Yolcu talebini yayınla"}
+            <ArrowRight className="h-4 w-4" />
+          </Button>
         </form>
-      </div>
+      </section>
 
-      {/* Right: Map Preview */}
-      <div className="flex-1 relative">
+      <section className="relative hidden flex-1 lg:block">
         {origin || destination ? (
           <MapView
             origin={origin ?? undefined}
             destination={destination ?? undefined}
+            showRoute={Boolean(origin && destination)}
+            showGeofence={Boolean(destination)}
+            center={[39.9, 32.8]}
+            zoom={4}
           />
         ) : (
-          <div
-            className="w-full h-full flex flex-col items-center justify-center gap-4"
-            style={{ background: "#0B0F19" }}
-          >
-            <MapPin size={48} style={{ color: "#2a3550" }} />
-            <p className="text-sm" style={{ color: "#94a3b8" }}>
-              Başlangıç ve varış seçin, haritada önizleyin
-            </p>
+          <div className="relative flex h-full items-center justify-center overflow-hidden bg-[#0B0B0D]">
+            <div className="absolute inset-0 grid-bg mask-fade opacity-50" />
+            <div className="relative max-w-sm px-6 text-center">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-ink-400">
+                <MapPin className="h-6 w-6" />
+              </div>
+              <h3 className="mt-4 text-base font-semibold text-white">
+                Rotanı haritada önizle
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-ink-400">
+                Başlangıç ve varış seçtiğinde OSRM rotası, mesafe ve adil fiyat
+                aralığı anında hesaplanır.
+              </p>
+            </div>
           </div>
         )}
+
+        <div className="pointer-events-none absolute inset-0 z-10 p-4">
+          <div className="pointer-events-auto ml-auto w-[230px] rounded-2xl glass-float p-3.5">
+            <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+              İlan özeti
+            </div>
+            <div className="mt-2 space-y-2">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-ink-400">Mesafe</span>
+                <span className="mono-num font-semibold text-white">
+                  {routeInfo ? formatDistance(routeInfo.distanceKm) : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-ink-400">Süre</span>
+                <span className="mono-num font-semibold text-white">
+                  {routeInfo ? formatDuration(routeInfo.durationMin) : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-ink-400">Komisyon</span>
+                <span className="mono-num font-semibold text-sol">%15</span>
+              </div>
+            </div>
+            <div className="mt-3 border-t border-white/[0.08] pt-2.5">
+              <div className="text-[9px] text-ink-500">Tahmini SOL</div>
+              <div className="mono-num mt-0.5 text-lg font-semibold text-iris">
+                {priceNum > 0 ? formatCurrency(priceSOL, "SOL") : "—"}
+              </div>
+            </div>
+          </div>
+
+          {routeInfo && suggestedRange && (
+            <div className="pointer-events-auto absolute bottom-4 left-4 right-4 flex items-center gap-3 rounded-2xl glass-float p-3.5">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-sol/20 bg-sol/[0.08] text-sol">
+                <Wallet className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-500">
+                  Önerilen adil aralık
+                </div>
+                <div className="mono-num mt-0.5 truncate text-sm font-semibold text-white">
+                  {formatCurrency(suggestedRange.min, priceCurrency, state.rates)}{" "}
+                  –{" "}
+                  {formatCurrency(suggestedRange.max, priceCurrency, state.rates)}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[9px] text-ink-500">Öneri</div>
+                <div className="mono-num text-sm font-semibold text-sol">
+                  {formatCurrency(suggestedRange.suggested, priceCurrency, state.rates)}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Stepper({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="flex h-10 items-center justify-between rounded-lg border border-white/[0.08] bg-obsidian/60 px-1.5">
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(min, value - 1))}
+        disabled={value <= min}
+        className="grid h-7 w-7 place-items-center rounded-md text-ink-400 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        aria-label="Azalt"
+      >
+        <Minus className="h-3.5 w-3.5" />
+      </button>
+      <span className="mono-num text-sm font-semibold text-white">{value}</span>
+      <button
+        type="button"
+        onClick={() => onChange(Math.min(max, value + 1))}
+        disabled={value >= max}
+        className="grid h-7 w-7 place-items-center rounded-md text-ink-400 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-30"
+        aria-label="Artır"
+      >
+        <Plus className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function LocationCombobox({
+  label,
+  value,
+  onChange,
+  tone,
+}: {
+  label: string;
+  value: Coordinates | null;
+  onChange: (value: Coordinates | null) => void;
+  tone: "sol" | "iris";
+}) {
+  const [query, setQuery] = useState(value?.label ?? "");
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setQuery(value?.label ?? "");
+  }, [value]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open]);
+
+  const results = PRESET_LOCATIONS.filter((location) =>
+    location.label.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div className="relative" ref={containerRef}>
+      <div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-ink-400">
+        <MapPin
+          className={cn(
+            "h-3 w-3",
+            tone === "sol" ? "text-sol" : "text-iris"
+          )}
+        />
+        {label}
       </div>
+      <input
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          onChange(null);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        placeholder="Şehir veya konum ara..."
+        className={cn(
+          "h-10 w-full rounded-lg border bg-obsidian/60 px-3 text-xs text-white outline-none transition-colors placeholder:text-ink-500",
+          value
+            ? tone === "sol"
+              ? "border-sol/30"
+              : "border-iris/30"
+            : "border-white/[0.08] focus:border-white/20"
+        )}
+      />
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-white/[0.1] bg-surface-raised p-1.5 shadow-float">
+          {results.length === 0 && (
+            <div className="px-2.5 py-3 text-[10px] text-ink-500">
+              Konum bulunamadı.
+            </div>
+          )}
+          {results.map((location) => (
+            <button
+              key={location.label}
+              type="button"
+              onClick={() => {
+                onChange(location);
+                setQuery(location.label);
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] text-ink-200 transition-colors hover:bg-white/[0.06] hover:text-white"
+            >
+              <MapPin
+                className={cn(
+                  "h-3 w-3 shrink-0",
+                  tone === "sol" ? "text-sol" : "text-iris"
+                )}
+              />
+              <span className="truncate">{location.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
