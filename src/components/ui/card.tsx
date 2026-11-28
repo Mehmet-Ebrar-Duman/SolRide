@@ -1,12 +1,92 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import * as React from "react";
 import { cn } from "@/lib/cn";
+
+function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card"
+      className={cn(
+        "rounded-2xl border border-white/10 bg-zinc-950/90 text-card-foreground shadow-card backdrop-blur-xl",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+function CardHeader({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-header"
+      className={cn("flex flex-col space-y-1.5 p-5", className)}
+      {...props}
+    />
+  );
+}
+
+function CardTitle({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h3
+      data-slot="card-title"
+      className={cn(
+        "text-base font-semibold leading-none tracking-[-0.02em] text-white",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+function CardDescription({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) {
+  return (
+    <p
+      data-slot="card-description"
+      className={cn("text-xs text-ink-400", className)}
+      {...props}
+    />
+  );
+}
+
+function CardContent({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-content"
+      className={cn("p-5 pt-0", className)}
+      {...props}
+    />
+  );
+}
+
+function CardFooter({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-footer"
+      className={cn("flex items-center p-5 pt-0", className)}
+      {...props}
+    />
+  );
+}
 
 interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
   spotlight?: boolean;
   color?: "sol" | "iris" | "gold" | "sky";
-  as?: "div" | "article" | "section";
 }
 
 const spotlightColors: Record<
@@ -19,16 +99,16 @@ const spotlightColors: Record<
   sky: "rgba(56,189,248,0.09)",
 };
 
-export function SpotlightCard({
+function SpotlightCard({
   children,
   className,
   spotlight = true,
   color = "sol",
   ...props
 }: SpotlightCardProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ x: 50, y: 0 });
-  const [visible, setVisible] = useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [position, setPosition] = React.useState({ x: 50, y: 0 });
+  const [visible, setVisible] = React.useState(false);
 
   function handleMouseMove(event: React.MouseEvent<HTMLDivElement>) {
     if (!spotlight || !ref.current) return;
@@ -46,7 +126,7 @@ export function SpotlightCard({
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       className={cn(
-        "group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-surface/80",
+        "group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-surface/85 backdrop-blur-xl",
         className
       )}
       {...props}
@@ -66,20 +146,12 @@ export function SpotlightCard({
   );
 }
 
-export function Card({
-  children,
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "rounded-2xl border border-white/[0.08] bg-surface/80",
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
+export {
+  Card,
+  CardHeader,
+  CardFooter,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  SpotlightCard,
+};

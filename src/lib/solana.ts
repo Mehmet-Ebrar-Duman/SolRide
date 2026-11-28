@@ -3,13 +3,10 @@ import { clusterApiUrl, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 export const SOLANA_ENDPOINT =
   process.env.NEXT_PUBLIC_SOLANA_RPC ?? clusterApiUrl("devnet");
 
-/**
- * Symbolic SolRide escrow vault on Devnet.
- * In production this would be a PDA owned by the SolRide escrow program.
- */
-export const ESCROW_VAULT = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+export const DEVNET_GENESIS_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+export const SOLANA_FAUCET_URL = "https://faucet.solana.com/";
 
-export const MIN_ESCROW_SOL = 0.001;
+export const ESCROW_VAULT = process.env.NEXT_PUBLIC_DEVNET_ESCROW_VAULT?.trim() ?? "";
 
 export function solToLamports(sol: number): number {
   return Math.max(1, Math.round(sol * LAMPORTS_PER_SOL));
@@ -36,21 +33,20 @@ export function isValidPublicKey(value: string): boolean {
 const BASE58_ALPHABET =
   "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
-/** Generates a realistic-looking 88 character base58 demo signature. */
+/** Encodes 64 random bytes as a local demo transaction identifier. */
 export function generateDemoSignature(): string {
-  const bytes = new Uint8Array(64);
-  if (typeof crypto !== "undefined" && "getRandomValues" in crypto) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i += 1) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
+  const bytes = crypto.getRandomValues(new Uint8Array(64));
+  let value = BigInt(0);
+  for (let index = 0; index < bytes.length; index++) {
+    value = (value << BigInt(8)) | BigInt(bytes[index]);
   }
-  let out = "";
-  for (let i = 0; i < 88; i += 1) {
-    out += BASE58_ALPHABET[bytes[i % bytes.length] % BASE58_ALPHABET.length];
+  let encoded = "";
+  while (value > BigInt(0)) {
+    encoded = BASE58_ALPHABET[Number(value % BigInt(58))] + encoded;
+    value /= BigInt(58);
   }
-  return out;
+  const firstNonZero = bytes.findIndex((byte) => byte !== 0);
+  return "1".repeat(firstNonZero < 0 ? bytes.length : firstNonZero) + encoded;
 }
 
 export function solscanTxUrl(signature: string): string {

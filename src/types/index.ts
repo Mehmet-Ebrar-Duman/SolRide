@@ -46,6 +46,7 @@ export interface UserProfile {
   /** Two-letter initials — rendered as a typographic avatar. */
   avatar: string;
   rating: number;
+  ratingPointsInHundredths?: number;
   totalTrips: number;
   badges: Badge[];
   co2SavedKg: number;
@@ -84,6 +85,7 @@ export interface Listing {
   destination: Coordinates;
   distanceKm: number;
   durationMin: number;
+  routePoints?: [number, number][];
   price: PriceInfo;
   maxPassengers: number;
   currentPassengers?: number;
@@ -143,6 +145,10 @@ export interface ActiveTrip {
   userRole: UserRole; // role user played in this trip
   escrowProof?: EscrowProof;
   releasedAt?: string;
+  arrivalBadge?: Badge;
+  demoSettlementApplied?: boolean;
+  driverTierAtLock?: UserTier;
+  passengerTierAtLock?: UserTier;
 }
 
 export interface CompletedTrip {
@@ -151,6 +157,7 @@ export interface CompletedTrip {
   origin: Coordinates;
   destination: Coordinates;
   distanceKm: number;
+  routePoints?: [number, number][];
   priceSOL: number;
   priceLocal: number;
   localCurrency: Currency;

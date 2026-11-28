@@ -32,7 +32,7 @@ export function RatingModal() {
   const trip = state.activeTrip;
 
   const open = Boolean(
-    trip && state.ratingModalTripId && state.ratingModalTripId === trip.id
+    trip?.escrowStatus === "RELEASED_TO_DRIVER" && state.ratingModalTripId && state.ratingModalTripId === trip.id
   );
 
   const [driverRating, setDriverRating] = useState(5);
@@ -55,6 +55,7 @@ export function RatingModal() {
   );
 
   if (!trip) return null;
+  const devnetDeposit = trip.escrowProof?.mode === "devnet";
 
   function close() {
     dispatch({ type: "SET_RATING_MODAL", payload: null });
@@ -91,7 +92,7 @@ export function RatingModal() {
           <div>
             <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
               <CheckCircle2 className="h-3 w-3" />
-              Escrow serbest bırakıldı
+              {devnetDeposit ? "Varış simülasyonu tamamlandı" : "Demo escrow serbest bırakıldı"}
             </div>
             <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-white">
               Yolculuğu değerlendir
@@ -196,7 +197,7 @@ export function RatingModal() {
           </div>
           <div className="mt-2.5 flex items-center gap-1.5 border-t border-white/[0.06] pt-2 text-[9px] text-ink-500">
             <Lock className="h-2.5 w-2.5 text-sol" />
-            %15 komisyon kesildi · cashback cüzdanına işlendi ·{" "}
+            %15 komisyon · {devnetDeposit ? "simüle edilen cashback" : "demo cashback"} ·{" "}
             {TIER_CONFIG[state.user.tier].label} üye
           </div>
         </div>

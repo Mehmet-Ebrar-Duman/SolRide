@@ -16,6 +16,7 @@ import {
   ExchangeRates,
   LeaderboardEntry,
   Listing,
+  Review,
   SidebarTab,
   UserProfile,
   UserRole,
@@ -23,6 +24,8 @@ import {
 import {
   BADGE_LIBRARY,
   BASE_RATES,
+  COUPON_LIBRARY,
+  MOCK_REVIEWS,
   badgeForDestination,
   buildDefaultUserProfile,
   buildMockLeaderboard,
@@ -30,6 +33,7 @@ import {
   calculateCo2Saved,
   calculateCommissionAndCashback,
   calculateLeaderboardScore,
+  convert,
   getTierByRank,
 } from "@/lib/utils";
 
@@ -45,11 +49,14 @@ interface AppState {
   rates: ExchangeRates;
   activeSidebarTab: SidebarTab;
   claimedCoupons: string[];
+  demoWalletConnected: boolean;
+  reviews: Review[];
   hydrated: boolean;
   // UI state (not persisted)
   reserveModalListingId: string | null;
   ratingModalTripId: string | null;
   sosModalActive: boolean;
+  walletModalOpen: boolean;
 }
 
 const STORAGE_KEY = "solride_v2";
@@ -57,7 +64,7 @@ const STORAGE_KEY = "solride_v2";
 function loadFromStorage(): Partial<AppState> | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("solride_v1");
     if (!raw) return null;
     return JSON.parse(raw) as Partial<AppState>;
   } catch {
@@ -71,6 +78,7 @@ function saveToStorage(state: AppState) {
   delete persisted.reserveModalListingId;
   delete persisted.ratingModalTripId;
   delete persisted.sosModalActive;
+  delete persisted.walletModalOpen;
   delete persisted.hydrated;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
@@ -84,17 +92,19 @@ type Action =
   | { type: "SET_CURRENCY"; payload: Currency }
   | { type: "SET_TAB"; payload: SidebarTab }
   | { type: "ADD_LISTING"; payload: Listing }
-  | { type: "REMOVE_LISTING"; payload: string }
+  | { type: "REJECT_REQUEST"; payload: string }
+  | { type: "SET_DEMO_WALLET"; payload: boolean }
+  | { type: "SET_WALLET_MODAL"; payload: boolean }
+  | { type: "DEMO_AIRDROP" }
   | {
       type: "RESERVE_LISTING";
       payload: {
         listingId: string;
         passengerCount: number;
-        escrowProof?: EscrowProof;
+        escrowProof: EscrowProof;
+        lockedRates: ExchangeRates;
       };
     }
-  | { type: "SET_ACTIVE_TRIP"; payload: ActiveTrip | null }
-  | { type: "UPDATE_ESCROW"; payload: EscrowStatus }
   | { type: "UPDATE_GPS_DISTANCE"; payload: number }
   | { type: "ACTIVATE_SOS" }
   | {
@@ -127,24 +137,40 @@ function reducer(state: AppState, action: Action): AppState {
     case "ADD_LISTING":
       return { ...state, listings: [action.payload, ...state.listings] };
 
-    case "REMOVE_LISTING":
+    case "REJECT_REQUEST":
+      if (state.activeRole !== "driver") return state;
       return {
         ...state,
-        listings: state.listings.filter((l) => l.id !== action.payload),
+        listings: state.listings.map((listing) => listing.id === action.payload && listing.type === "PASSENGER_REQUEST" && listing.status === "OPEN" && listing.passengerId !== state.user.id ? { ...listing, status: "CANCELLED" } : listing),
+        reserveModalListingId: null,
       };
+
+    case "SET_WALLET_MODAL":
+      return { ...state, walletModalOpen: action.payload };
+
+    case "SET_DEMO_WALLET":
+      return { ...state, demoWalletConnected: action.payload };
+
+    case "DEMO_AIRDROP":
+      if (!state.demoWalletConnected) return state;
+      return { ...state, user: { ...state.user, solBalance: state.user.solBalance + 1 } };
 
     case "RESERVE_LISTING": {
-      const { listingId, passengerCount, escrowProof } = action.payload;
+      const { listingId, passengerCount, escrowProof, lockedRates } = action.payload;
       const listing = state.listings.find((l) => l.id === listingId);
-      if (!listing) return state;
-
-      const lockedRates: ExchangeRates = {
-        ...state.rates,
-        lockedAt: new Date().toISOString(),
-      };
+      if (!listing || listing.status !== "OPEN" || state.activeTrip) return state;
+      const isOffer = listing.type === "DRIVER_OFFER";
+      if ((isOffer ? "passenger" : "driver") !== state.activeRole ||
+          (isOffer ? listing.driverId : listing.passengerId) === state.user.id ||
+          !Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > listing.maxPassengers) return state;
+      const solAmount = convert(listing.price.amount, listing.price.currency, "SOL", lockedRates);
+      const usdAmount = convert(listing.price.amount, listing.price.currency, "USD", lockedRates);
+      const demoDebit = escrowProof.mode === "demo" && isOffer ? solAmount : 0;
+      if (demoDebit > state.user.solBalance) return state;
 
       const updatedListing: Listing = {
         ...listing,
+        price: { ...listing.price, solAmount, usdAmount },
         status: "RESERVED",
         reservedBy: state.user.id,
         reservedAt: new Date().toISOString(),
@@ -171,6 +197,8 @@ function reducer(state: AppState, action: Action): AppState {
         userRole:
           listing.type === "DRIVER_OFFER" ? "passenger" : "driver",
         escrowProof,
+        driverTierAtLock: isOffer ? listing.driverProfile?.tier : state.user.tier,
+        passengerTierAtLock: isOffer ? state.user.tier : listing.passengerProfile?.tier,
       };
 
       return {
@@ -179,33 +207,43 @@ function reducer(state: AppState, action: Action): AppState {
           l.id === listingId ? updatedListing : l
         ),
         activeTrip,
+        user: { ...state.user, solBalance: state.user.solBalance - demoDebit },
         activeSidebarTab: "active",
         reserveModalListingId: null,
       };
     }
 
-    case "SET_ACTIVE_TRIP":
-      return { ...state, activeTrip: action.payload };
-
-    case "UPDATE_ESCROW":
-      if (!state.activeTrip) return state;
-      return {
-        ...state,
-        activeTrip: { ...state.activeTrip, escrowStatus: action.payload },
-      };
-
     case "UPDATE_GPS_DISTANCE": {
-      if (!state.activeTrip) return state;
+      if (state.activeTrip?.escrowStatus !== "LOCKED" || !Number.isFinite(action.payload)) return state;
       const dist = Math.max(0, Math.round(action.payload));
-      let escrowStatus = state.activeTrip.escrowStatus;
+      let escrowStatus: EscrowStatus = state.activeTrip.escrowStatus;
       let releasedAt = state.activeTrip.releasedAt;
       let ratingModalTripId = state.ratingModalTripId;
+      let arrivalBadge = state.activeTrip.arrivalBadge;
+      let demoSettlementApplied = state.activeTrip.demoSettlementApplied;
+      let user = state.user;
 
       // Auto-trigger escrow release + rating modal at <=100m
       if (dist <= 100 && escrowStatus === "LOCKED") {
         escrowStatus = "RELEASED_TO_DRIVER";
         releasedAt = new Date().toISOString();
         ratingModalTripId = state.activeTrip.id;
+        const trip = state.activeTrip;
+        if (trip.escrowProof?.mode !== "devnet" && !demoSettlementApplied) {
+          const { driverNet, driverCashback, passengerCashback } = calculateCommissionAndCashback(
+            trip.listing.price.solAmount,
+            trip.driverTierAtLock ?? (trip.userRole === "driver" ? user.tier : trip.listing.driverProfile?.tier ?? "STANDARD"),
+            trip.passengerTierAtLock ?? (trip.userRole === "passenger" ? user.tier : trip.listing.passengerProfile?.tier ?? "STANDARD")
+          );
+          const credit = trip.userRole === "driver" ? driverNet + driverCashback : passengerCashback;
+          user = { ...user, solBalance: user.solBalance + credit };
+          demoSettlementApplied = true;
+        }
+        const badge = badgeForDestination(trip.listing.destination.label);
+        if (!state.user.badges.some(({ id }) => id === badge.id)) {
+          arrivalBadge = badge;
+          user = { ...user, badges: [...user.badges, badge] };
+        }
       }
 
       return {
@@ -215,13 +253,16 @@ function reducer(state: AppState, action: Action): AppState {
           distanceToDestinationMeters: dist,
           escrowStatus,
           releasedAt,
+          arrivalBadge,
+          demoSettlementApplied,
         },
+        user,
         ratingModalTripId,
       };
     }
 
     case "ACTIVATE_SOS":
-      if (!state.activeTrip) return state;
+      if (!state.activeTrip || state.activeTrip.escrowStatus === "RELEASED_TO_DRIVER") return state;
       return {
         ...state,
         activeTrip: {
@@ -233,20 +274,21 @@ function reducer(state: AppState, action: Action): AppState {
       };
 
     case "COMPLETE_TRIP": {
-      if (!state.activeTrip) return state;
+      if (state.activeTrip?.escrowStatus !== "RELEASED_TO_DRIVER" ||
+          ![action.payload.driverRating, action.payload.passengerRating].every((rating) => Number.isInteger(rating) && rating >= 1 && rating <= 5)) return state;
       const trip = state.activeTrip;
       const listing = trip.listing;
       const distKm = listing.distanceKm;
       const totalSOL = listing.price.solAmount;
 
-      const driverTier =
+      const driverTier = trip.driverTierAtLock ?? (
         listing.type === "DRIVER_OFFER"
           ? (listing.driverProfile?.tier ?? "STANDARD")
-          : state.user.tier;
-      const passengerTier =
+          : state.user.tier);
+      const passengerTier = trip.passengerTierAtLock ?? (
         listing.type === "PASSENGER_REQUEST"
           ? (listing.passengerProfile?.tier ?? "STANDARD")
-          : state.user.tier;
+          : state.user.tier);
 
       const { commission, driverNet, driverCashback, passengerCashback } =
         calculateCommissionAndCashback(totalSOL, driverTier, passengerTier);
@@ -258,8 +300,8 @@ function reducer(state: AppState, action: Action): AppState {
 
       // Determine earned badges
       const earnedBadges: Badge[] = [];
-      const destBadge = badgeForDestination(listing.destination.label);
-      if (destBadge) earnedBadges.push(destBadge);
+      const destBadge = trip.arrivalBadge ?? badgeForDestination(listing.destination.label);
+      if (trip.arrivalBadge || !state.user.badges.some(({ id }) => id === destBadge.id)) earnedBadges.push(destBadge);
 
       if (state.user.totalTrips === 0)
         earnedBadges.push({
@@ -291,70 +333,30 @@ function reducer(state: AppState, action: Action): AppState {
           unlockedAt: new Date().toISOString(),
         });
 
-      const newBadges = [...state.user.badges, ...earnedBadges].filter(
-        (b, idx, arr) => arr.findIndex((x) => x.id === b.id) === idx
-      );
-
-      const avgRating =
-        (state.user.rating * state.user.totalTrips +
-          (trip.userRole === "passenger"
-            ? action.payload.driverRating
-            : action.payload.passengerRating)) /
-        newTotalTrips;
-
-      const newScore = calculateLeaderboardScore(
-        newTotalTrips,
-        newBadges.length,
-        avgRating
-      );
-
-      // Update leaderboard and derive a real global rank
-      const entriesWithUser = state.leaderboard.map((entry) =>
-        entry.id === state.user.id
-          ? {
-              ...entry,
-              score: newScore,
-              totalTrips: newTotalTrips,
-              co2SavedKg: newCo2,
-              badges: newBadges.length,
-              rating: parseFloat(avgRating.toFixed(2)),
-            }
-          : entry
-      );
-      const sortedLeaderboard = entriesWithUser
-        .sort((a, b) => b.score - a.score)
-        .map((entry, index) => ({
-          ...entry,
-          rank: index + 1,
-          tier: getTierByRank(index + 1),
-        }));
-      const myRank =
-        sortedLeaderboard.find((e) => e.id === state.user.id)?.rank ??
-        state.user.leaderboardRank;
-      const newTier = getTierByRank(myRank);
-
-      if (myRank <= 10)
-        earnedBadges.push({
-          ...BADGE_LIBRARY.elite_tier,
-          unlockedAt: new Date().toISOString(),
-        });
-
-      const finalBadges = [...newBadges, ...earnedBadges].filter(
-        (b, idx, arr) => arr.findIndex((x) => x.id === b.id) === idx
-      );
-
-      const updatedUser: UserProfile = {
+      const receivedRating = trip.userRole === "passenger" ? action.payload.passengerRating : action.payload.driverRating;
+      const previousRatingPoints = state.user.ratingPointsInHundredths ?? Math.round(state.user.rating * 100) * state.user.totalTrips;
+      const ratingPointsInHundredths = previousRatingPoints + receivedRating * 100;
+      const rating = Math.round(ratingPointsInHundredths / newTotalTrips) / 100;
+      let user: UserProfile = {
         ...state.user,
+        rating,
+        ratingPointsInHundredths,
         totalTrips: newTotalTrips,
         co2SavedKg: newCo2,
-        badges: finalBadges,
-        rating: parseFloat(avgRating.toFixed(2)),
-        leaderboardScore: newScore,
-        leaderboardRank: myRank,
-        tier: newTier,
-        solBalance:
-          state.user.solBalance + userCashback + userNet,
+        badges: [...state.user.badges],
+        solBalance: state.user.solBalance + (trip.escrowProof?.mode === "devnet" || trip.demoSettlementApplied ? 0 : userCashback + userNet),
       };
+      for (const badge of earnedBadges) {
+        if (!user.badges.some(({ id }) => id === badge.id)) user.badges.push(badge);
+      }
+      let ranked = rankUser(user, state.leaderboard);
+      if (ranked.user.leaderboardRank <= 10 && !user.badges.some(({ id }) => id === BADGE_LIBRARY.elite_tier.id)) {
+        const eliteBadge = { ...BADGE_LIBRARY.elite_tier, unlockedAt: new Date().toISOString() };
+        user = { ...user, badges: [...user.badges, eliteBadge] };
+        earnedBadges.push(eliteBadge);
+        ranked = rankUser(user, ranked.leaderboard);
+      }
+      const newlyEarned = earnedBadges.filter((badge) => badge.id === trip.arrivalBadge?.id || !state.user.badges.some(({ id }) => id === badge.id));
 
       const completedTrip: CompletedTrip = {
         id: trip.id,
@@ -362,11 +364,12 @@ function reducer(state: AppState, action: Action): AppState {
         origin: listing.origin,
         destination: listing.destination,
         distanceKm: distKm,
+        routePoints: listing.routePoints,
         priceSOL: totalSOL,
         priceLocal: listing.price.amount,
         localCurrency: listing.price.currency,
         co2SavedKg: co2,
-        earnedBadges,
+        earnedBadges: newlyEarned,
         driverRating: action.payload.driverRating,
         passengerRating: action.payload.passengerRating,
         completedAt: new Date().toISOString(),
@@ -382,24 +385,20 @@ function reducer(state: AppState, action: Action): AppState {
 
       return {
         ...state,
-        user: updatedUser,
+        user: ranked.user,
         activeTrip: null,
         completedTrips: [completedTrip, ...state.completedTrips],
+        reviews: [{
+          id: trip.id,
+          author: (trip.userRole === "passenger" ? listing.driverProfile?.name : listing.passengerProfile?.name) ?? "Yolculuk ortağı",
+          avatar: (trip.userRole === "passenger" ? listing.driverProfile?.avatar : listing.passengerProfile?.avatar) ?? "YO",
+          role: trip.userRole === "passenger" ? "driver" : "passenger",
+          rating: receivedRating,
+          text: "Yolculuk sonu değerlendirmesi",
+          date: completedTrip.completedAt,
+        }, ...state.reviews],
         listings: updatedListings,
-        leaderboard: sortedLeaderboard.map((entry) =>
-          entry.id === state.user.id
-            ? {
-                ...entry,
-                score: newScore,
-                rank: myRank,
-                tier: newTier,
-                totalTrips: newTotalTrips,
-                co2SavedKg: newCo2,
-                badges: finalBadges.length,
-                rating: updatedUser.rating,
-              }
-            : entry
-        ),
+        leaderboard: ranked.leaderboard,
         activeSidebarTab: "history",
         ratingModalTripId: null,
       };
@@ -415,18 +414,20 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, sosModalActive: action.payload };
 
     case "UPDATE_USER_PROFILE":
-      return { ...state, user: { ...state.user, ...action.payload } };
+      return { ...state, ...rankUser({ ...state.user, ...action.payload }, state.leaderboard) };
 
-    case "CLAIM_COUPON":
-      if (state.claimedCoupons.includes(action.payload)) return state;
+    case "CLAIM_COUPON": {
+      const coupon = COUPON_LIBRARY.find(({ id }) => id === action.payload);
+      if (!coupon || state.claimedCoupons.includes(action.payload) || state.user.badges.length < coupon.minBadges || (coupon.minRank !== undefined && state.user.leaderboardRank > coupon.minRank)) return state;
       return {
         ...state,
         claimedCoupons: [...state.claimedCoupons, action.payload],
       };
+    }
 
     case "RESET_DEMO": {
+      if (state.activeTrip?.escrowProof?.mode === "devnet") return state;
       const freshState: AppState = { ...buildInitialState(), hydrated: true };
-      saveToStorage(freshState);
       return freshState;
     }
 
@@ -436,23 +437,38 @@ function reducer(state: AppState, action: Action): AppState {
 }
 
 // ─── Build Initial State ──────────────────────────────────────────────────────
+function rankUser(user: UserProfile, entries: LeaderboardEntry[]) {
+  const leaderboardScore = calculateLeaderboardScore(user.totalTrips, user.badges.length, user.rating);
+  const current: LeaderboardEntry = {
+    id: user.id, name: user.name, avatar: user.avatar, rating: user.rating, totalTrips: user.totalTrips,
+    score: leaderboardScore, rank: user.leaderboardRank, tier: user.tier, co2SavedKg: user.co2SavedKg, badges: user.badges.length,
+  };
+  const leaderboard = [...entries.filter(({ id }) => id !== user.id), current]
+    .sort((a, b) => b.score - a.score || a.rank - b.rank || a.id.localeCompare(b.id))
+    .map((entry, index) => ({ ...entry, rank: index + 1, tier: getTierByRank(index + 1) }));
+  const entry = leaderboard.find(({ id }) => id === user.id) ?? current;
+  return { user: { ...user, leaderboardScore, leaderboardRank: entry.rank, tier: entry.tier }, leaderboard };
+}
+
 function buildInitialState(): AppState {
   const user = buildDefaultUserProfile();
   return {
-    user,
+    ...rankUser(user, buildMockLeaderboard(user)),
     activeRole: "passenger",
     selectedCurrency: "TRY",
     listings: buildSeedListings(),
     activeTrip: null,
     completedTrips: [],
-    leaderboard: buildMockLeaderboard(user),
     rates: BASE_RATES,
     activeSidebarTab: "find",
     claimedCoupons: [],
+    demoWalletConnected: false,
+    reviews: MOCK_REVIEWS,
     hydrated: false,
     reserveModalListingId: null,
     ratingModalTripId: null,
     sosModalActive: false,
+    walletModalOpen: false,
   };
 }
 
@@ -462,7 +478,9 @@ function mergeWithStorage(
 ): AppState {
   return {
     ...base,
-    ...(stored.user && { user: stored.user }),
+    ...rankUser({ ...base.user, ...stored.user }, stored.leaderboard ?? base.leaderboard),
+    demoWalletConnected: stored.demoWalletConnected ?? false,
+    reviews: stored.reviews ?? base.reviews,
     ...(stored.activeRole && { activeRole: stored.activeRole }),
     ...(stored.selectedCurrency && {
       selectedCurrency: stored.selectedCurrency,
@@ -470,16 +488,14 @@ function mergeWithStorage(
     ...(stored.listings && { listings: stored.listings }),
     ...(stored.activeTrip !== undefined && { activeTrip: stored.activeTrip }),
     ...(stored.completedTrips && { completedTrips: stored.completedTrips }),
-    ...(stored.leaderboard && { leaderboard: stored.leaderboard }),
     ...(stored.rates && { rates: stored.rates }),
     ...(stored.activeSidebarTab && {
       activeSidebarTab: stored.activeSidebarTab,
     }),
     ...(stored.claimedCoupons && { claimedCoupons: stored.claimedCoupons }),
     hydrated: true,
-    // Reset UI state
     reserveModalListingId: null,
-    ratingModalTripId: null,
+    ratingModalTripId: stored.activeTrip?.escrowStatus === "RELEASED_TO_DRIVER" ? stored.activeTrip.id : null,
     sosModalActive: false,
   };
 }

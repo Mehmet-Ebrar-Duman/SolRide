@@ -21,6 +21,10 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { MapView } from "@/components/map/MapView";
+import { Modal } from "@/components/ui/modal";
+import type { Coupon } from "@/types";
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { SpotlightCard } from "@/components/ui/card";
@@ -35,7 +39,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import {
   BADGE_LIBRARY,
   COUPON_LIBRARY,
-  MOCK_REVIEWS,
   TIER_CONFIG,
   formatCurrency,
   formatDateLong,
@@ -60,7 +63,17 @@ export function HistoryTab() {
   );
 
   const user = state.user;
-  const allBadges = useMemo(() => Object.values(BADGE_LIBRARY), []);
+  const [mapTripId, setMapTripId] = useState<string>();
+  const [shownCoupon, setShownCoupon] = useState<Coupon>();
+  const mapTrip = state.completedTrips.find(({ id }) => id === mapTripId) ?? state.completedTrips[0];
+  const historyMarkers = useMemo(() => state.completedTrips.filter(({ id }) => id !== mapTrip?.id).flatMap((trip) => [
+    { coords: trip.origin, label: "Başlangıç", tone: "emerald" as const },
+    { coords: trip.destination, label: "Varış", tone: "violet" as const },
+  ]), [state.completedTrips, mapTrip?.id]);
+  const allBadges = useMemo(() => [
+    ...Object.values(BADGE_LIBRARY),
+    ...user.badges.filter((badge) => !Object.values(BADGE_LIBRARY).some(({ id }) => badge.id === id)),
+  ], [user.badges]);
   const unlockedIds = useMemo(
     () => new Set(user.badges.map((badge) => badge.id)),
     [user.badges]
@@ -95,6 +108,7 @@ export function HistoryTab() {
   function claimCoupon(couponId: string) {
     const coupon = COUPON_LIBRARY.find((item) => item.id === couponId);
     dispatch({ type: "CLAIM_COUPON", payload: couponId });
+    setShownCoupon(coupon);
     toast.success(
       `${coupon?.brand ?? "Kupon"} kuponu cüzdanına eklendi. Kod: ${
         coupon?.code ?? ""
@@ -392,6 +406,9 @@ export function HistoryTab() {
                             )}
                           </div>
 
+                          <Button size="sm" variant="secondary" className="mt-3" onClick={() => setMapTripId(trip.id)} aria-pressed={mapTrip?.id === trip.id}>
+                            <Route className="h-3.5 w-3.5" /> Haritada göster
+                          </Button>
                           {trip.earnedBadges.length > 0 && (
                             <div className="mt-3 flex items-center gap-2 border-t border-white/[0.06] pt-3">
                               {trip.earnedBadges.map((badge) => (
@@ -419,7 +436,10 @@ export function HistoryTab() {
               </div>
 
               <aside className="space-y-4">
+                <div className="space-y-4">
+                {mapTrip && <div className="isolate h-64 overflow-hidden rounded-2xl border border-white/10" aria-label="Geçmiş rotalar"><MapView origin={mapTrip.origin} destination={mapTrip.destination} routePoints={mapTrip.routePoints} extraMarkers={historyMarkers} showRoute /></div>}
                 <ReviewsCard />
+              </div>
                 <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
                   <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
                     <Trophy className="h-3 w-3 text-gold" />
@@ -660,15 +680,9 @@ export function HistoryTab() {
                       <div className="relative mt-3 border-t border-white/[0.06] pt-2.5">
                         {unlocked ? (
                           claimed ? (
-                            <div className="flex items-center justify-between">
-                              <span className="mono-num rounded-md border border-sol/20 bg-sol/[0.08] px-2 py-1 text-[10px] font-semibold tracking-[0.08em] text-sol">
-                                {coupon.code}
-                              </span>
-                              <span className="flex items-center gap-1 text-[9px] font-semibold text-sol">
-                                <Check className="h-3 w-3" />
-                                Alındı
-                              </span>
-                            </div>
+                            <Button size="sm" variant="secondary" className="w-full" onClick={() => setShownCoupon(coupon)}>
+                              <Ticket className="h-3.5 w-3.5" /> QR kodunu göster
+                            </Button>
                           ) : (
                             <Button
                               size="sm"
@@ -700,6 +714,14 @@ export function HistoryTab() {
           )}
         </div>
       </div>
+      <Modal open={Boolean(shownCoupon)} onClose={() => setShownCoupon(undefined)} ariaLabel="İndirim kuponu" className="max-w-sm">
+        {shownCoupon && <div className="grid justify-items-center gap-3 p-6">
+          <h2 className="text-lg font-semibold">{shownCoupon.brand} · {shownCoupon.discount}</h2>
+          <QRCodeSVG value={shownCoupon.code} size={168} marginSize={4} title={shownCoupon.brand + " indirim kodu"} />
+          <code className="mono-num text-sol">{shownCoupon.code}</code>
+          <p className="text-xs text-ink-400">Demo kuponu</p>
+        </div>}
+      </Modal>
     </div>
   );
 }
@@ -736,7 +758,8 @@ function HeroMetric({
   );
 }
 
-function ReviewsCard() {
+export function ReviewsCard() {
+  const { state } = useApp();
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
       <div className="flex items-center justify-between">
@@ -745,11 +768,11 @@ function ReviewsCard() {
           Son yorumlar
         </span>
         <span className="text-[9px] text-ink-500">
-          {MOCK_REVIEWS.length} yorum
+          {state.reviews.length} yorum
         </span>
       </div>
       <div className="mt-3 space-y-3">
-        {MOCK_REVIEWS.slice(0, 3).map((review) => (
+        {state.reviews.slice(0, 3).map((review) => (
           <div
             key={review.id}
             className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5"

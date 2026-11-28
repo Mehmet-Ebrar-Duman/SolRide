@@ -1,62 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Copy, Droplets, LogOut, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import { useApp } from "@/context/AppContext";
+import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { SolanaMark } from "@/components/ui/solana-mark";
-import { solscanAddressUrl, truncateAddress } from "@/lib/solana";
+import { SOLANA_FAUCET_URL, solscanAddressUrl, truncateAddress } from "@/lib/solana";
 import { cn } from "@/lib/cn";
 
 export function WalletHud({ className }: { className?: string }) {
+  const { state, dispatch } = useApp();
+  const setWalletOptionsOpen = (open: boolean) => dispatch({ type: "SET_WALLET_MODAL", payload: open });
   const { publicKey, connected, disconnect } = useWallet();
   const { connection } = useConnection();
   const { setVisible } = useWalletModal();
-  const [balance, setBalance] = useState<number | null>(null);
-  const [airdropLoading, setAirdropLoading] = useState(false);
-
-  const refreshBalance = useCallback(async () => {
-    if (!publicKey) {
-      setBalance(null);
-      return;
-    }
-    try {
-      const lamports = await connection.getBalance(publicKey, "confirmed");
-      setBalance(lamports / LAMPORTS_PER_SOL);
-    } catch {
-      setBalance(null);
-    }
-  }, [connection, publicKey]);
+  const [walletBalance, setWalletBalance] = useState<{ address: string; sol: number | null }>();
+  const address = publicKey?.toBase58();
+  const balance = walletBalance?.address === address ? walletBalance?.sol ?? null : null;
 
   useEffect(() => {
-    void refreshBalance();
-    if (!publicKey) return;
-    const id = setInterval(() => void refreshBalance(), 20_000);
-    return () => clearInterval(id);
-  }, [publicKey, refreshBalance]);
-
-  async function handleAirdrop() {
-    if (!publicKey) return;
-    setAirdropLoading(true);
-    try {
-      const signature = await connection.requestAirdrop(
-        publicKey,
-        LAMPORTS_PER_SOL
+    if (!publicKey || !address) return;
+    let current = true;
+    function refreshBalance() {
+      if (!publicKey || !address) return;
+      void connection.getBalance(publicKey, "confirmed").then(
+        (lamports) => { if (current) setWalletBalance({ address, sol: lamports / LAMPORTS_PER_SOL }); },
+        () => { if (current) setWalletBalance({ address, sol: null }); }
       );
-      await connection.confirmTransaction(signature, "confirmed");
-      toast.success("1 Devnet SOL cüzdanına gönderildi.");
-      await refreshBalance();
-    } catch {
-      toast.error(
-        "Devnet airdrop limiti dolu. Demo cüzdan ile devam edebilirsin."
-      );
-    } finally {
-      setAirdropLoading(false);
     }
-  }
+    refreshBalance();
+    const id = setInterval(refreshBalance, 20_000);
+    return () => { current = false; clearInterval(id); };
+  }, [address, connection, publicKey]);
 
   async function handleCopy() {
     if (!publicKey) return;
@@ -70,19 +50,34 @@ export function WalletHud({ className }: { className?: string }) {
 
   if (!connected || !publicKey) {
     return (
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => setVisible(true)}
-        className={cn(
-          "border-sol/20 bg-sol/[0.06] text-white hover:bg-sol/[0.1]",
-          className
-        )}
-      >
-        <Wallet className="h-3.5 w-3.5 text-sol" />
-        <span className="hidden sm:inline">Cüzdan Bağla</span>
-        <span className="sm:hidden">Bağlan</span>
-      </Button>
+      <>
+        <Button variant="secondary" size="sm" onClick={() => setWalletOptionsOpen(true)} className={cn("border-sol/20", className)}>
+          <Wallet className="h-3.5 w-3.5 text-sol" />
+          {state.demoWalletConnected ? <span className="mono-num">{state.user.solBalance.toFixed(2)} SOL</span> : <><span className="hidden sm:inline">Cüzdan Bağla</span><span className="sm:hidden">Bağlan</span></>}
+        </Button>
+        <Modal open={state.walletModalOpen} onClose={() => setWalletOptionsOpen(false)} ariaLabel="Cüzdan seçenekleri" className="max-w-sm">
+          <div className="space-y-3 p-5">
+            <h2 className="mb-4 text-lg font-semibold">Cüzdan bağla</h2>
+            <Button variant="secondary" className="w-full" onClick={() => { setWalletOptionsOpen(false); setVisible(true); }}>
+              Phantom / Solflare
+            </Button>
+            {state.demoWalletConnected ? (
+              <>
+                <Button className="w-full" onClick={() => { dispatch({ type: "DEMO_AIRDROP" }); toast.success("Demo bakiyesine 1 SOL eklendi."); }}>
+                  <Droplets className="h-4 w-4" /> 1 SOL Demo Airdrop
+                </Button>
+                <Button variant="secondary" className="w-full" onClick={() => { dispatch({ type: "SET_DEMO_WALLET", payload: false }); setWalletOptionsOpen(false); }}>
+                  Demo cüzdanı ayır
+                </Button>
+              </>
+            ) : (
+              <Button className="w-full" onClick={() => { dispatch({ type: "SET_DEMO_WALLET", payload: true }); setWalletOptionsOpen(false); }}>
+                Demo Cüzdan Bağla ({state.user.solBalance.toFixed(2)} SOL)
+              </Button>
+            )}
+          </div>
+        </Modal>
+      </>
     );
   }
 
@@ -109,21 +104,13 @@ export function WalletHud({ className }: { className?: string }) {
           </span>
         </span>
       </div>
-      <button
-        type="button"
-        onClick={handleAirdrop}
-        disabled={airdropLoading}
-        title="1 Devnet SOL Airdrop iste"
+      <a href={SOLANA_FAUCET_URL} target="_blank" rel="noreferrer" onClick={() => void handleCopy()}
+        title="1 Devnet SOL airdrop · Adresi kopyala ve faucet aç"
         aria-label="1 Devnet SOL Airdrop iste"
-        className={cn(
-          "grid h-7 w-7 place-items-center rounded-lg text-ink-300 transition-colors hover:bg-white/[0.08] hover:text-sol disabled:opacity-50",
-          balance === 0 && "text-sol"
-        )}
+        className="grid h-7 w-7 place-items-center rounded-lg text-ink-300 transition-colors hover:bg-white/[0.08] hover:text-sol"
       >
-        <Droplets
-          className={cn("h-3.5 w-3.5", airdropLoading && "animate-pulse")}
-        />
-      </button>
+        <Droplets className={cn("h-3.5 w-3.5", balance === 0 && "text-sol")} />
+      </a>
       <a
         href={solscanAddressUrl(publicKey.toBase58())}
         target="_blank"

@@ -251,14 +251,21 @@ export function haversineKm(a: Coordinates, b: Coordinates): number {
 }
 
 /** Fetch route distance from OSRM, with Haversine × 1.25 fallback */
+export interface RouteInfo {
+  distanceKm: number;
+  durationMin: number;
+  points: [number, number][];
+  estimated: boolean;
+}
+
 export async function getRouteInfo(
   origin: Coordinates,
   destination: Coordinates
-): Promise<{ distanceKm: number; durationMin: number }> {
+): Promise<RouteInfo> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=false`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) throw new Error("OSRM error");
     const data = await res.json();
@@ -266,14 +273,21 @@ export async function getRouteInfo(
     const route = data.routes[0];
     return {
       distanceKm: route.distance / 1000,
-      durationMin: Math.round(route.duration / 60),
+      durationMin: Math.max(1, Math.round(route.duration / 60)),
+      points: route.geometry.coordinates.map(([lng, lat]: [number, number]) => [lat, lng]),
+      estimated: false,
     };
   } catch {
     // Haversine fallback × 1.25
     const straightKm = haversineKm(origin, destination);
     const distanceKm = straightKm * 1.25;
     const durationMin = Math.round((distanceKm / 60) * 60); // assume 60 km/h avg
-    return { distanceKm, durationMin };
+    return {
+      distanceKm,
+      durationMin,
+      points: [[origin.lat, origin.lng], [destination.lat, destination.lng]],
+      estimated: true,
+    };
   } finally {
     clearTimeout(timeout);
   }
@@ -395,7 +409,7 @@ export const BADGE_LIBRARY: Record<string, Omit<Badge, "unlockedAt">> = {
   },
 };
 
-export function badgeForDestination(label: string): Badge | null {
+export function badgeForDestination(label: string): Badge {
   const value = label.toLowerCase();
   const now = new Date().toISOString();
   if (value.includes("agra") || value.includes("taj"))
@@ -414,7 +428,15 @@ export function badgeForDestination(label: string): Badge | null {
     return { ...BADGE_LIBRARY.cappadocia, unlockedAt: now };
   if (value.includes("efes") || value.includes("selçuk"))
     return { ...BADGE_LIBRARY.ephesus, unlockedAt: now };
-  return null;
+  return {
+    id: "place:" + label.trim().toLocaleLowerCase("tr-TR"),
+    name: label,
+    icon: "MapPin",
+    description: "Bu varış noktasındaki ilk tamamlanan yolculuğun.",
+    type: "location",
+    accent: "violet",
+    unlockedAt: now,
+  };
 }
 
 // ─── Mock External Users ──────────────────────────────────────────────────────

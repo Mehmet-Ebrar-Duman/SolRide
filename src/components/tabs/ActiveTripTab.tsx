@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -27,6 +27,9 @@ import {
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { MapView } from "@/components/map/MapView";
+import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { SpotlightCard } from "@/components/ui/card";
@@ -45,7 +48,7 @@ import {
   TIER_CONFIG,
 } from "@/lib/utils";
 import { solscanTxUrl, truncateAddress } from "@/lib/solana";
-import type { ActiveTrip, EscrowProof, ExternalUserProfile, Listing } from "@/types";
+import type { EscrowProof, ExternalUserProfile } from "@/types";
 import { cn } from "@/lib/cn";
 
 export function ActiveTripTab() {
@@ -93,10 +96,10 @@ export function ActiveTripTab() {
   );
 
   const driverTier =
-    listing.driverProfile?.tier ??
+    trip.driverTierAtLock ?? listing.driverProfile?.tier ??
     (trip.userRole === "driver" ? state.user.tier : "STANDARD");
   const passengerTier =
-    listing.passengerProfile?.tier ??
+    trip.passengerTierAtLock ?? listing.passengerProfile?.tier ??
     (trip.userRole === "passenger" ? state.user.tier : "STANDARD");
   const { commission, driverNet, driverCashback, passengerCashback } =
     calculateCommissionAndCashback(
@@ -123,13 +126,13 @@ export function ActiveTripTab() {
       : "Kilitli";
 
   function handleGpsSlider(value: number) {
-    const newDist = Math.max(0, totalDistMeters * (1 - value / 100));
+    const newDist = Math.max(0, Math.ceil(totalDistMeters) - value);
     dispatch({ type: "UPDATE_GPS_DISTANCE", payload: Math.round(newDist) });
   }
 
   function handleArrive() {
     dispatch({ type: "UPDATE_GPS_DISTANCE", payload: 50 });
-    toast.success("GPS doğrulandı. Escrow serbest bırakıldı.");
+
   }
 
   function handleOpenRating() {
@@ -139,7 +142,7 @@ export function ActiveTripTab() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-      <section className="order-2 flex min-w-0 flex-1 flex-col border-r border-white/[0.06] bg-surface/30 lg:order-1 lg:max-w-[460px] lg:overflow-y-auto">
+      <section className="order-2 workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-zinc-950/90 lg:order-1 lg:overflow-y-auto">
         <div className="border-b border-white/[0.06] p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -281,7 +284,9 @@ export function ActiveTripTab() {
                 label="Sürücü neti"
                 value={formatCurrency(driverNet, "SOL")}
               />
-              <div className="my-2 h-px bg-white/[0.06]" />
+              <Separator className="my-2 bg-white/[0.08]" />
+              <EconomyRow label="Sürücü cashback" value={formatCurrency(driverCashback, "SOL")} />
+              <EconomyRow label="Yolcu cashback" value={formatCurrency(passengerCashback, "SOL")} />
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[10px] text-ink-300">
                   <Wallet className="h-3 w-3 text-sol" />
@@ -357,27 +362,20 @@ export function ActiveTripTab() {
                   <Gauge className="h-3 w-3" />
                   GPS geofence simülatörü
                 </span>
-                <span className="text-[9px] text-ink-500">≤ 100 m</span>
+                <Badge variant="outline" className="text-ink-300">≤ 100 m</Badge>
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-ink-500">
                 Varış pinine 100 metre kaldığında GPS doğrulanır ve escrow
                 otomatik olarak sürücüye serbest bırakılır.
               </p>
               <div className="mt-4">
-                <input
-                  type="range"
+                <Slider
                   min={0}
-                  max={100}
-                  value={Math.round(progressPct)}
-                  onChange={(event) =>
-                    handleGpsSlider(parseInt(event.target.value, 10))
-                  }
-                  className="range-sol"
-                  style={
-                    {
-                      "--range-progress": `${progressPct}%`,
-                    } as React.CSSProperties
-                  }
+                  max={Math.ceil(totalDistMeters)}
+                  step={1}
+                  value={[Math.round(Math.max(0, totalDistMeters - dist))]}
+                  disabled={isReleased}
+                  onValueChange={([value]) => handleGpsSlider(value)}
                   aria-label="GPS mesafe simülatörü"
                 />
                 <div className="mt-2 flex items-center justify-between text-[9px] text-ink-500">
@@ -400,11 +398,11 @@ export function ActiveTripTab() {
                 <div className="mt-3 rounded-xl border border-sol/25 bg-sol/[0.06] p-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-sol">
                     <CheckCircle2 className="h-4 w-4" />
-                    GPS doğrulandı · Escrow serbest
+                    Simüle edilen varış doğrulandı
                   </div>
                   <p className="mt-1 text-[10px] leading-relaxed text-ink-400">
-                    %15 komisyon kesildi, çift taraflı cashback hesaplandı.
-                    Karşılıklı değerlendirme ile yolculuğu tamamla.
+                    %15 komisyon ve iki tarafın cashback tutarı hesaplandı.
+                    {trip.arrivalBadge && " Açılan mekân rozeti " + trip.arrivalBadge.name + "."}
                   </p>
                   <Button
                     size="sm"
@@ -420,7 +418,7 @@ export function ActiveTripTab() {
             </div>
           )}
 
-          {!isFrozen ? (
+          {!isFrozen && !isReleased ? (
             <div>
               <Button
                 variant="danger"
@@ -435,14 +433,11 @@ export function ActiveTripTab() {
                 Escrow dondurulur ve güvenlik kartı açılır.
               </p>
             </div>
-          ) : (
-            <SosInfoCard
-              trip={trip}
-              listing={listing}
-              otherParty={otherParty}
-              onClose={() => dispatch({ type: "SET_SOS_MODAL", payload: false })}
-            />
-          )}
+          ) : isFrozen ? (
+            <Button variant="danger" onClick={() => dispatch({ type: "ACTIVATE_SOS" })}>
+              <ShieldAlert className="h-4 w-4" /> Güvenlik kartını aç
+            </Button>
+          ) : null}
 
           {otherParty && (
             <div className="rounded-2xl border border-white/[0.08] bg-surface/70 p-4">
@@ -488,8 +483,9 @@ export function ActiveTripTab() {
         </div>
       </section>
 
-      <section className="relative order-1 h-[280px] shrink-0 lg:order-2 lg:h-auto lg:flex-1">
+      <section className="workspace-map relative order-1 h-[250px] shrink-0 lg:order-2 lg:h-auto lg:flex-1">
         <MapView
+          routePoints={listing.routePoints}
           origin={listing.origin}
           destination={listing.destination}
           showRoute
@@ -639,144 +635,19 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
         >
           <Copy className="h-3 w-3" />
         </button>
-        {proof.mode === "devnet" && (
-          <a
-            href={solscanTxUrl(proof.signature)}
+        <a
+            href={proof.mode === "devnet" ? solscanTxUrl(proof.signature) : "https://solscan.io/?cluster=devnet"}
             target="_blank"
             rel="noreferrer"
             className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-white/[0.06] hover:text-sol"
-            aria-label="Solscan'de aç"
+            aria-label={proof.mode === "devnet" ? "İşlemi Solscan Devnet’te aç" : "Solscan Devnet ağını aç"}
           >
             <ExternalLink className="h-3 w-3" />
           </a>
-        )}
       </div>
-      <div className="mt-1 text-[8px] text-ink-500">
-        Vault {truncateAddress(proof.escrowWallet, 5)}
+      <div className="mt-1 text-[9px] text-ink-400">
+        {proof.mode === "devnet" ? "Devnet kasası " + truncateAddress(proof.escrowWallet, 5) : "Yerel demo işlem kaydı"}
       </div>
-    </div>
-  );
-}
-
-function SosInfoCard({
-  trip,
-  listing,
-  otherParty,
-  onClose,
-}: {
-  trip: ActiveTrip;
-  listing: Listing;
-  otherParty?: ExternalUserProfile;
-  onClose: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const cardText = [
-    "SolRide Güvenlik Kartı",
-    "======================",
-    `Tarih: ${new Date().toLocaleString("tr-TR")}`,
-    `Yolculuk ID: ${trip.id}`,
-    `Karşı taraf: ${otherParty?.name ?? "Bilinmeyen"}`,
-    `Puan: ${otherParty?.rating ?? "—"}`,
-    `Araç: ${
-      otherParty?.vehicle
-        ? `${otherParty.vehicle.brand} ${otherParty.vehicle.model}`
-        : "—"
-    }`,
-    `Plaka: ${otherParty?.vehicle?.plate ?? "—"}`,
-    `KYC: ${otherParty?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"}`,
-    `Başlangıç: ${listing.origin.label}`,
-    `Varış: ${listing.destination.label}`,
-    `Konum: ${listing.origin.lat.toFixed(4)}, ${listing.origin.lng.toFixed(4)}`,
-    "Escrow: FROZEN_DISPUTE",
-    "Acil: 112 · Polis: 155 · İtfaiye: 110",
-  ].join("\n");
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(cardText);
-      setCopied(true);
-      toast.success("Güvenlik kartı kopyalandı.");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Güvenlik kartı kopyalanamadı.");
-    }
-  }
-
-  return (
-    <div className="rounded-2xl border border-red-500/35 bg-red-500/[0.06] p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-red-400">
-          <ShieldAlert className="h-4 w-4" />
-          Acil durum · Escrow donduruldu
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-[9px] font-medium text-red-400/70 hover:text-red-300"
-        >
-          Kapat
-        </button>
-      </div>
-      <div className="mt-3 space-y-1.5 rounded-xl border border-red-500/20 bg-obsidian/50 p-3">
-        <SosRow label="Yolculuk" value={trip.id} />
-        <SosRow label="Karşı taraf" value={otherParty?.name ?? "—"} />
-        <SosRow
-          label="Araç"
-          value={
-            otherParty?.vehicle
-              ? `${otherParty.vehicle.brand} ${otherParty.vehicle.model}`
-              : "—"
-          }
-        />
-        <SosRow label="Plaka" value={otherParty?.vehicle?.plate ?? "—"} />
-        <SosRow
-          label="KYC"
-          value={otherParty?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"}
-        />
-        <SosRow
-          label="Konum"
-          value={`${listing.origin.lat.toFixed(4)}, ${listing.origin.lng.toFixed(4)}`}
-        />
-      </div>
-      <div className="mt-2 grid grid-cols-3 gap-1.5">
-        {[
-          { label: "Acil", number: "112" },
-          { label: "Polis", number: "155" },
-          { label: "İtfaiye", number: "110" },
-        ].map((item) => (
-          <a
-            key={item.number}
-            href={`tel:${item.number}`}
-            className="rounded-lg border border-red-500/20 bg-red-500/[0.06] py-1.5 text-center transition-colors hover:bg-red-500/[0.12]"
-          >
-            <div className="mono-num text-sm font-bold text-red-400">
-              {item.number}
-            </div>
-            <div className="text-[8px] text-ink-500">{item.label}</div>
-          </a>
-        ))}
-      </div>
-      <Button
-        variant="danger"
-        size="sm"
-        className="mt-2 w-full"
-        onClick={handleCopy}
-      >
-        <Copy className="h-3.5 w-3.5" />
-        {copied ? "Kopyalandı" : "Güvenlik kartını kopyala"}
-      </Button>
-    </div>
-  );
-}
-
-function SosRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-3 text-[10px]">
-      <span className="shrink-0 text-ink-500">{label}</span>
-      <span className="mono-num min-w-0 truncate text-right font-medium text-ink-200">
-        {value}
-      </span>
     </div>
   );
 }

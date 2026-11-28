@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
+import { ReviewsCard } from "@/components/tabs/HistoryTab";
 import { SpotlightCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
@@ -158,7 +159,7 @@ export function KycTab() {
             </h1>
             <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-ink-400">
               Araç, ehliyet ve KYC bilgilerini tamamla. Doğrulanmış sürücüler
-              daha yüksek güven puanı ve öncelikli eşleşme alır.
+              ilanlarında KYC rozeti gösterir.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-surface/60 px-3.5 py-2.5">
@@ -520,6 +521,7 @@ export function KycTab() {
                 </div>
               </div>
             </SpotlightCard>
+            <ReviewsCard />
 
             <div className="rounded-2xl border border-white/[0.08] bg-surface/60 p-4">
               <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
@@ -580,9 +582,7 @@ export function KycTab() {
               <div className="flex items-start gap-2">
                 <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-iris" />
                 <p className="text-[9px] leading-relaxed text-ink-400">
-                  Yüklediğin belgeler yalnızca bu tarayıcıda saklanır. Gerçek
-                  üretim ortamında şifreli depolama ve KVKK uyumlu saklama
-                  kullanılır.
+                  Demo doğrulama yalnızca dosya adını ve doğrulama durumunu bu tarayıcıya kaydeder.
                 </p>
               </div>
             </div>

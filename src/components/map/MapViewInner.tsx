@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Circle,
   MapContainer,
@@ -12,25 +12,31 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import { Coordinates } from "@/types";
+import { getRouteInfo } from "@/lib/utils";
 
 type PinTone = "emerald" | "violet" | "gold" | "sky";
 
+const PIN_COLORS: Record<PinTone, string> = { emerald: "#34d399", violet: "#a78bfa", gold: "#fbbf24", sky: "#38bdf8" };
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+const EMPTY_POINTS: [number, number][] = [];
+const EMPTY_MARKERS: NonNullable<MapViewInnerProps["extraMarkers"]> = [];
+
 function createPin(tone: PinTone): L.DivIcon {
   return L.divIcon({
-    className: "",
-    html: `<div class="sol-pin sol-pin--${tone}"><span class="sol-pin__ring"></span><span class="sol-pin__core"></span></div>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-    popupAnchor: [0, -18],
+    className: "route-pin",
+    html: '<svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><path d="M16 38C13 34 2 23 2 16a14 14 0 1 1 28 0c0 7-11 18-14 22Z" fill="' + PIN_COLORS[tone] + '" stroke="#111114" stroke-width="2"/><circle cx="16" cy="15" r="4.5" fill="white"/></svg>',
+    iconSize: [32, 40],
+    iconAnchor: [16, 38],
+    popupAnchor: [0, -36],
   });
 }
-
 function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
 
   useEffect(() => {
     if (points.length >= 2) {
-      map.fitBounds(points, { padding: [64, 64], maxZoom: 11 });
+      const panel = map.getContainer().closest(".workspace-map") && window.matchMedia("(min-width: 1024px)").matches ? 454 : 0;
+      map.fitBounds(points, { paddingTopLeft: [panel + 48, 66], paddingBottomRight: [48, 56], maxZoom: 15 });
     } else if (points.length === 1) {
       map.setView(points[0], 11);
     }
@@ -42,9 +48,10 @@ function FitBounds({ points }: { points: [number, number][] }) {
 interface MapViewInnerProps {
   origin?: Coordinates;
   destination?: Coordinates;
-  extraMarkers?: { coords: Coordinates; tone: PinTone; label: string }[];
+  extraMarkers?: { coords: Coordinates; tone: PinTone; label: string; onSelect?: () => void }[];
   showRoute?: boolean;
   routePoints?: [number, number][];
+  routeEstimated?: boolean;
   height?: string;
   center?: [number, number];
   zoom?: number;
@@ -54,14 +61,26 @@ interface MapViewInnerProps {
 export function MapViewInner({
   origin,
   destination,
-  extraMarkers = [],
+  extraMarkers = EMPTY_MARKERS,
   showRoute = false,
-  routePoints = [],
+  routePoints = EMPTY_POINTS,
+  routeEstimated = false,
   height = "100%",
   center = [39.9, 32.8],
   zoom = 5,
   showGeofence = false,
 }: MapViewInnerProps) {
+  const [fallbackTiles, setFallbackTiles] = useState(false);
+  const [fetchedRoute, setFetchedRoute] = useState<{ origin: Coordinates; destination: Coordinates; points: [number, number][]; estimated: boolean }>();
+  useEffect(() => {
+    if (!showRoute || !origin || !destination || routePoints.length) return;
+    let current = true;
+    void getRouteInfo(origin, destination).then((route) => {
+      if (current) setFetchedRoute({ origin, destination, points: route.points, estimated: route.estimated });
+    });
+    return () => { current = false; };
+  }, [origin, destination, routePoints, showRoute]);
+  const route = fetchedRoute?.origin === origin && fetchedRoute?.destination === destination ? fetchedRoute : undefined;
   const originIcon = useMemo(() => createPin("emerald"), []);
   const destinationIcon = useMemo(() => createPin("violet"), []);
 
@@ -72,15 +91,10 @@ export function MapViewInner({
     return points;
   }, [origin, destination]);
 
-  const linePoints: [number, number][] =
-    routePoints.length > 0
-      ? routePoints
-      : allPoints.length === 2
-        ? allPoints
-        : [];
+  const linePoints = routePoints.length ? routePoints : route?.points ?? allPoints;
 
   const fitPoints = useMemo<[number, number][]>(() => {
-    if (showRoute && allPoints.length > 0) return allPoints;
+    if (showRoute && allPoints.length > 0) return [...allPoints, ...linePoints];
     if (extraMarkers.length > 0) {
       return extraMarkers.map((marker) => [
         marker.coords.lat,
@@ -88,7 +102,7 @@ export function MapViewInner({
       ]);
     }
     return allPoints;
-  }, [showRoute, allPoints, extraMarkers]);
+  }, [showRoute, allPoints, extraMarkers, linePoints]);
 
   return (
     <MapContainer
@@ -99,16 +113,23 @@ export function MapViewInner({
       scrollWheelZoom
       attributionControl
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        subdomains="abcd"
-        maxZoom={20}
-      />
+      {fallbackTiles ? (
+        <TileLayer key="osm" className="dark-map-tiles" maxNativeZoom={19} maxZoom={20}
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
+      ) : (
+        <>
+          <TileLayer key="esri-base" url={ESRI + "/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"}
+            className="esri-dark-tiles" maxNativeZoom={16} maxZoom={20} attribution="Tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors"
+            eventHandlers={{ tileerror: () => setFallbackTiles(true) }} />
+          <TileLayer key="esri-labels" url={ESRI + "/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"}
+            maxNativeZoom={16} maxZoom={20} />
+        </>
+      )}
 
       {fitPoints.length > 0 && <FitBounds points={fitPoints} />}
 
-      {linePoints.length >= 2 && (
+      {showRoute && linePoints.length >= 2 && (
         <>
           <Polyline
             positions={linePoints}
@@ -125,6 +146,7 @@ export function MapViewInner({
               color: "#14F195",
               weight: 2.5,
               opacity: 0.95,
+              dashArray: (routeEstimated || (!routePoints.length && (!route || route.estimated))) ? "6 7" : undefined,
               lineCap: "round",
             }}
           />
@@ -157,7 +179,7 @@ export function MapViewInner({
       )}
 
       {origin && (
-        <Marker position={[origin.lat, origin.lng]} icon={originIcon}>
+        <Marker position={[origin.lat, origin.lng]} icon={originIcon} alt={"Başlangıç " + origin.label}>
           <Popup>
             <div className="space-y-1">
               <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
@@ -175,6 +197,7 @@ export function MapViewInner({
         <Marker
           position={[destination.lat, destination.lng]}
           icon={destinationIcon}
+          alt={"Varış " + destination.label}
         >
           <Popup>
             <div className="space-y-1">
@@ -194,6 +217,8 @@ export function MapViewInner({
           key={`${marker.coords.label}-${index}`}
           position={[marker.coords.lat, marker.coords.lng]}
           icon={createPin(marker.tone)}
+          alt={marker.coords.label}
+          eventHandlers={marker.onSelect ? { click: marker.onSelect } : undefined}
         >
           <Popup>
             <div className="space-y-1">

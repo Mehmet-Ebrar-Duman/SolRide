@@ -2,8 +2,9 @@
 const nextConfig = {
   reactStrictMode: false,
   poweredByHeader: false,
+  agentRules: false,
   webpack: (config) => {
-    // Solana wallet-adapter dependencies that must not be bundled on Vercel
+    // Optional Node dependencies used by Solana wallet adapters.
     config.externals.push("pino-pretty", "lokijs", "encoding");
     return config;
   },

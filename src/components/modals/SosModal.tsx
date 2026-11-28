@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CarFront,
@@ -25,6 +25,20 @@ export function SosModal() {
   const { state, dispatch } = useApp();
   const trip = state.activeTrip;
   const [copied, setCopied] = useState(false);
+  const geolocation = typeof navigator === "undefined" ? undefined : navigator.geolocation;
+  const [location, setLocation] = useState(geolocation ? "Konum izni bekleniyor" : "Cihaz konumu kullanılamıyor");
+
+  useEffect(() => {
+    if (!geolocation) return;
+    const watch = geolocation.watchPosition(
+      ({ coords }) => setLocation(coords.latitude.toFixed(6) + ", " + coords.longitude.toFixed(6)),
+      () => setLocation("Cihaz konumu alınamadı"),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
+    );
+    return () => geolocation.clearWatch(watch);
+  }, [geolocation]);
+
+  const driver = trip?.userRole === "driver" ? state.user : trip?.listing.driverProfile;
 
   const counterpart = useMemo(() => {
     if (!trip) return undefined;
@@ -35,7 +49,7 @@ export function SosModal() {
 
   const cardText = useMemo(() => {
     if (!trip) return "";
-    const vehicle = counterpart?.vehicle;
+    const vehicle = driver?.vehicle;
     return [
       "SolRide Güvenlik Kartı",
       "======================",
@@ -43,9 +57,10 @@ export function SosModal() {
       `Yolculuk ID: ${trip.id}`,
       `Escrow: FROZEN_DISPUTE`,
       `İşlem: ${trip.escrowProof?.signature ?? "—"}`,
+      "Sürücü: " + (driver?.name ?? "—"),
       `Karşı taraf: ${counterpart?.name ?? "Bilinmeyen"}`,
       `Puan: ${counterpart?.rating ?? "—"}`,
-      `KYC: ${counterpart?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"}`,
+      `KYC: ${driver?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"}`,
       `Araç: ${vehicle ? `${vehicle.brand} ${vehicle.model}` : "—"}`,
       `Plaka: ${vehicle?.plate ?? "—"}`,
       `Başlangıç: ${trip.listing.origin.label} (${trip.listing.origin.lat.toFixed(
@@ -55,9 +70,10 @@ export function SosModal() {
         4
       )}, ${trip.listing.destination.lng.toFixed(4)})`,
       `Mesafe: ${formatDistance(trip.listing.distanceKm)}`,
-      "Acil: 112 · Polis: 155 · İtfaiye: 110",
+      "Cihaz konumu: " + location,
+      "Acil çağrı: 112",
     ].join("\n");
-  }, [trip, counterpart]);
+  }, [trip, counterpart, driver, location]);
 
   if (!trip) return null;
 
@@ -92,7 +108,7 @@ export function SosModal() {
           <div>
             <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-red-400">
               <Snowflake className="h-3 w-3" />
-              Escrow donduruldu
+              {trip.escrowProof?.mode === "devnet" ? "Yerel uyuşmazlık kaydı" : "Demo escrow donduruldu"}
             </div>
             <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-white">
               Acil durum güvenlik kartı
@@ -109,7 +125,7 @@ export function SosModal() {
             <span className="font-mono font-semibold text-red-300">
               FROZEN_DISPUTE
             </span>{" "}
-            durumuna alındı. Ödeme serbest bırakılmadı. Aşağıdaki kartı
+            durumuna alındı. {trip.escrowProof?.mode === "devnet" && "Devnet depozitosu kasa hesabında durur. "}Aşağıdaki kartı
             güvenlik birimleriyle paylaşabilirsin.
           </p>
         </div>
@@ -146,26 +162,11 @@ export function SosModal() {
 
           <div className="mt-3 space-y-1.5 rounded-xl border border-white/[0.06] bg-obsidian/50 p-2.5">
             <Row label="Yolculuk" value={trip.id} />
-            <Row
-              label="Araç"
-              value={
-                counterpart?.vehicle
-                  ? `${counterpart.vehicle.brand} ${counterpart.vehicle.model}`
-                  : "—"
-              }
-            />
-            <Row label="Plaka" value={counterpart?.vehicle?.plate ?? "—"} />
-            <Row
-              label="KYC"
-              value={counterpart?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"}
-              highlight={counterpart?.kycVerified}
-            />
-            <Row
-              label="Canlı konum"
-              value={`${trip.listing.origin.lat.toFixed(
-                4
-              )}, ${trip.listing.origin.lng.toFixed(4)}`}
-            />
+            <Row label="Sürücü" value={driver?.name ?? "—"} />
+            <Row label="Araç" value={driver?.vehicle ? driver.vehicle.brand + " " + driver.vehicle.model : "—"} />
+            <Row label="Plaka" value={driver?.vehicle?.plate ?? "—"} />
+            <Row label="KYC" value={driver?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"} highlight={driver?.kycVerified} />
+            <Row label="Canlı cihaz konumu" value={location} />
             <Row
               label="Escrow tx"
               value={truncateAddress(trip.escrowProof?.signature ?? "—", 8)}
@@ -182,29 +183,9 @@ export function SosModal() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5">
-          {[
-            { label: "Acil", number: "112", icon: <Phone className="h-3 w-3" /> },
-            { label: "Polis", number: "155", icon: <ShieldAlert className="h-3 w-3" /> },
-            { label: "İtfaiye", number: "110", icon: <AlertTriangle className="h-3 w-3" /> },
-          ].map((item) => (
-            <a
-              key={item.number}
-              href={`tel:${item.number}`}
-              className="flex flex-col items-center gap-1 rounded-xl border border-red-500/20 bg-red-500/[0.05] py-2 transition-colors hover:bg-red-500/[0.1]"
-            >
-              <span className="flex items-center gap-1 text-red-400">
-                {item.icon}
-              </span>
-              <span className="mono-num text-sm font-bold text-red-300">
-                {item.number}
-              </span>
-              <span className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
-                {item.label}
-              </span>
-            </a>
-          ))}
-        </div>
+        <a href="tel:112" className="flex items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
+          <Phone className="h-4 w-4" /> 112 Acil çağrı
+        </a>
 
         <div className="flex gap-2">
           <Button

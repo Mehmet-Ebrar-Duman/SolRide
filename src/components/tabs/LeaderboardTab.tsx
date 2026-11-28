@@ -19,6 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SpotlightCard } from "@/components/ui/card";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -205,19 +206,22 @@ export function LeaderboardTab() {
               </span>
             </div>
 
-            <div className="divide-y divide-white/[0.04]">
+            <Table aria-label="Liderlik sıralaması">
+              <TableHeader><TableRow className="border-white/10"><TableHead className="w-12 px-3">Sıra</TableHead><TableHead>Profil</TableHead><TableHead className="text-right">Puan</TableHead></TableRow></TableHeader>
+              <TableBody>
               {nearby.map((entry) => {
                 const isMe = entry.id === user.id;
                 return (
-                  <div
+                  <TableRow
                     key={entry.id}
                     className={cn(
-                      "flex items-center gap-2.5 px-3 py-2.5 transition-colors sm:px-4",
+                      "border-white/[0.05] transition-colors",
                       isMe
                         ? "bg-sol/[0.055]"
                         : "hover:bg-white/[0.02]"
                     )}
                   >
+                    <TableCell className="px-3">
                     <div
                       className={cn(
                         "mono-num grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-[10px] font-bold",
@@ -232,6 +236,8 @@ export function LeaderboardTab() {
                     >
                       {entry.rank}
                     </div>
+                    </TableCell>
+                    <TableCell><div className="flex items-center gap-2">
                     <Avatar
                       name={entry.name}
                       initials={entry.avatar}
@@ -268,18 +274,19 @@ export function LeaderboardTab() {
                         </span>
                       </div>
                     </div>
-                    <div className="text-right">
+                    </div></TableCell>
+                    <TableCell className="text-right">
                       <div className="mono-num text-xs font-semibold text-white">
                         {entry.score.toLocaleString("tr-TR")}
                       </div>
                       <div className="text-[8px] uppercase tracking-[0.1em] text-ink-500">
                         puan
                       </div>
-                    </div>
-                  </div>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </div>
+            </TableBody></Table>
           </div>
 
           <aside className="space-y-4">

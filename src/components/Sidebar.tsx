@@ -11,6 +11,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar } from "@/components/ui/avatar";
 import { TierBadge } from "@/components/ui/tier-badge";
 import { cn } from "@/lib/cn";
@@ -69,28 +70,19 @@ export function Sidebar() {
 
   return (
     <>
-      <aside className="hidden w-[88px] shrink-0 flex-col border-r border-white/[0.06] bg-surface/30 lg:flex">
-        <div className="flex h-16 items-center justify-center border-b border-white/[0.06]">
-          <div className="flex items-center gap-1">
-            <span className="h-1 w-1 rounded-full bg-sol" />
-            <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-ink-500">
-              Menu
-            </span>
-          </div>
-        </div>
-
-        <nav className="flex flex-1 flex-col items-center gap-1.5 px-3 py-4">
+      <aside className="hidden w-[68px] shrink-0 flex-col border-r border-white/[0.08] bg-zinc-950 lg:flex">
+        <nav aria-label="Ana menü" className="flex flex-1 flex-col items-center gap-1.5 px-1 py-4">
           {TABS.map((tab) => {
             const active = state.activeSidebarTab === tab.id;
             const hasActiveTrip =
               tab.id === "active" && state.activeTrip !== null;
 
             return (
+              <Tooltip key={tab.id}>
+              <TooltipTrigger asChild>
               <button
-                key={tab.id}
                 type="button"
                 onClick={() => selectTab(tab.id)}
-                title={tab.label}
                 aria-label={tab.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -118,6 +110,9 @@ export function Sidebar() {
                   </span>
                 )}
               </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">{tab.label}</TooltipContent>
+              </Tooltip>
             );
           })}
         </nav>
@@ -146,7 +141,7 @@ export function Sidebar() {
       </aside>
 
       {/* Mobile bottom dock */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[64px] items-center justify-around border-t border-white/[0.08] bg-obsidian/90 px-1 backdrop-blur-2xl lg:hidden safe-bottom">
+      <nav className="z-40 flex min-h-[56px] shrink-0 items-center justify-around border-t border-white/[0.08] bg-zinc-950 px-1 lg:hidden safe-bottom">
         {TABS.map((tab) => {
           const active = state.activeSidebarTab === tab.id;
           const hasActiveTrip =
@@ -172,7 +167,7 @@ export function Sidebar() {
                 />
               )}
               <span className="relative z-10">{tab.icon}</span>
-              <span className="relative z-10 text-[8px] font-semibold">
+              <span className="relative z-10 text-[9px] font-semibold">
                 {tab.short}
               </span>
               {hasActiveTrip && (

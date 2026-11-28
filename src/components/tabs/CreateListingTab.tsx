@@ -8,7 +8,6 @@ import {
   Briefcase,
   Calculator,
   CarFront,
-  ChevronDown,
   Clock,
   Info,
   Loader2,
@@ -24,6 +23,8 @@ import {
 import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { MapView } from "@/components/map/MapView";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
   CURRENCIES,
@@ -37,6 +38,7 @@ import {
   getRouteInfo,
   getSuggestedPriceRange,
 } from "@/lib/utils";
+import type { RouteInfo } from "@/lib/utils";
 import type { Coordinates, Currency, Listing } from "@/types";
 import { cn } from "@/lib/cn";
 
@@ -69,44 +71,28 @@ export function CreateListingTab() {
   const [priceCurrency, setPriceCurrency] = useState<Currency>(
     state.selectedCurrency
   );
-  const [maxPassengers, setMaxPassengers] = useState(
-    state.user.vehicle?.seats ?? 3
-  );
+  const [requestedPassengers, setRequestedPassengers] = useState(3);
+  const [offeredSeats, setOfferedSeats] = useState<number>();
+  const vehicleCapacity = state.user.vehicle?.seats ?? 3;
+  const maxPassengers = isDriver ? Math.min(offeredSeats ?? vehicleCapacity, vehicleCapacity) : requestedPassengers;
   const [luggageCount, setLuggageCount] = useState(0);
   const [departureTime, setDepartureTime] = useState(() => {
     const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
-    return d.toISOString().slice(0, 16);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
-  const [routeInfo, setRouteInfo] = useState<{
-    distanceKm: number;
-    durationMin: number;
-  } | null>(null);
-  const [routeLoading, setRouteLoading] = useState(false);
+  const [route, setRoute] = useState<{ origin: Coordinates; destination: Coordinates; info: RouteInfo }>();
+  const routeRequested = Boolean(origin && destination && (origin.lat !== destination.lat || origin.lng !== destination.lng));
+  const routeInfo = routeRequested && route?.origin === origin && route?.destination === destination ? route.info : null;
+  const routeLoading = routeRequested && !routeInfo;
 
   useEffect(() => {
-    if (state.activeRole === "driver" && state.user.vehicle?.seats) {
-      setMaxPassengers(state.user.vehicle.seats);
-    }
-  }, [state.activeRole, state.user.vehicle?.seats]);
-
-  useEffect(() => {
-    if (!origin || !destination) {
-      setRouteInfo(null);
-      return;
-    }
-    let cancelled = false;
-    setRouteLoading(true);
-    getRouteInfo(origin, destination)
-      .then((info) => {
-        if (!cancelled) setRouteInfo(info);
-      })
-      .finally(() => {
-        if (!cancelled) setRouteLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [origin, destination]);
+    if (!origin || !destination || !routeRequested) return;
+    let current = true;
+    void getRouteInfo(origin, destination).then((info) => {
+      if (current) setRoute({ origin, destination, info });
+    });
+    return () => { current = false; };
+  }, [origin, destination, routeRequested]);
 
   const priceNum = parseFloat(priceInput) || 0;
   const priceUSD =
@@ -126,7 +112,8 @@ export function CreateListingTab() {
 
   const canSubmit =
     Boolean(origin && destination && routeInfo) &&
-    priceNum > 0 &&
+    Number.isFinite(priceNum) && priceNum > 0 &&
+    Number.isFinite(new Date(departureTime).getTime()) &&
     !routeLoading &&
     !needsVehicle;
 
@@ -143,6 +130,11 @@ export function CreateListingTab() {
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!canSubmit || !origin || !destination || !routeInfo) return;
+    const createdAt = new Date();
+    if (new Date(departureTime).getTime() <= createdAt.getTime()) {
+      toast.error("Kalkış saati gelecekte olmalı.");
+      return;
+    }
 
     const profile = {
       id: state.user.id,
@@ -156,7 +148,7 @@ export function CreateListingTab() {
     };
 
     const newListing: Listing = {
-      id: `listing_user_${Date.now()}`,
+      id: `listing_user_${createdAt.getTime()}`,
       type: isDriver ? "DRIVER_OFFER" : "PASSENGER_REQUEST",
       ...(isDriver
         ? { driverId: state.user.id, driverProfile: profile }
@@ -164,6 +156,7 @@ export function CreateListingTab() {
       origin,
       destination,
       distanceKm: routeInfo.distanceKm,
+      routePoints: routeInfo.estimated ? undefined : routeInfo.points,
       durationMin: routeInfo.durationMin,
       price: {
         amount: priceNum,
@@ -175,7 +168,7 @@ export function CreateListingTab() {
       currentPassengers: isDriver ? 0 : maxPassengers,
       luggageCount: isDriver ? 0 : luggageCount,
       departureTime: new Date(departureTime).toISOString(),
-      createdAt: new Date().toISOString(),
+      createdAt: createdAt.toISOString(),
       status: "OPEN",
       notes: isDriver
         ? "SolRide üzerinden oluşturulmuş sürücü ilanı."
@@ -191,12 +184,12 @@ export function CreateListingTab() {
     setOrigin(null);
     setDestination(null);
     setPriceInput("");
-    setRouteInfo(null);
+
   }
 
   return (
     <div className="flex h-full overflow-hidden">
-      <section className="flex min-w-0 flex-1 flex-col overflow-y-auto border-r border-white/[0.06] bg-surface/30 lg:max-w-[480px]">
+      <section className="workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-zinc-950/90 overflow-y-auto">
         <div className="border-b border-white/[0.06] p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <div
@@ -349,7 +342,7 @@ export function CreateListingTab() {
                   <Clock className="h-3 w-3" />
                   Kalkış saati
                 </div>
-                <input
+                <Input
                   type="datetime-local"
                   value={departureTime}
                   onChange={(event) => setDepartureTime(event.target.value)}
@@ -367,8 +360,8 @@ export function CreateListingTab() {
                   <Stepper
                     value={maxPassengers}
                     min={1}
-                    max={isDriver ? 8 : 6}
-                    onChange={setMaxPassengers}
+                    max={isDriver ? vehicleCapacity : 6}
+                    onChange={isDriver ? setOfferedSeats : setRequestedPassengers}
                   />
                 </div>
                 {!isDriver && (
@@ -410,7 +403,7 @@ export function CreateListingTab() {
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-sol">
                   {CURRENCY_SYMBOLS[priceCurrency]}
                 </span>
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="0.01"
@@ -421,20 +414,12 @@ export function CreateListingTab() {
                 />
               </div>
               <div className="relative">
-                <select
-                  value={priceCurrency}
-                  onChange={(event) =>
-                    setPriceCurrency(event.target.value as Currency)
-                  }
-                  className="h-11 appearance-none rounded-xl border border-white/[0.08] bg-obsidian/60 pl-3 pr-8 text-xs font-semibold text-white outline-none transition-colors focus:border-sol/30"
-                >
-                  {CURRENCIES.map((currency) => (
-                    <option key={currency} value={currency}>
-                      {currency}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
+                <Select value={priceCurrency} onValueChange={(value) => setPriceCurrency(value as Currency)}>
+                  <SelectTrigger aria-label="İlan para birimi" className="h-11 bg-obsidian/60"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CURRENCIES.map((currency) => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -511,33 +496,17 @@ export function CreateListingTab() {
         </form>
       </section>
 
-      <section className="relative hidden flex-1 lg:block">
-        {origin || destination ? (
+      <section className="workspace-map relative hidden flex-1 lg:block">
           <MapView
             origin={origin ?? undefined}
             destination={destination ?? undefined}
-            showRoute={Boolean(origin && destination)}
+            showRoute={Boolean(routeInfo)}
+            routePoints={routeInfo?.points}
+            routeEstimated={routeInfo?.estimated}
             showGeofence={Boolean(destination)}
             center={[39.9, 32.8]}
             zoom={4}
           />
-        ) : (
-          <div className="relative flex h-full items-center justify-center overflow-hidden bg-[#0B0B0D]">
-            <div className="absolute inset-0 grid-bg mask-fade opacity-50" />
-            <div className="relative max-w-sm px-6 text-center">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-ink-400">
-                <MapPin className="h-6 w-6" />
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-white">
-                Rotanı haritada önizle
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-ink-400">
-                Başlangıç ve varış seçtiğinde OSRM rotası, mesafe ve adil fiyat
-                aralığı anında hesaplanır.
-              </p>
-            </div>
-          </div>
-        )}
 
         <div className="pointer-events-none absolute inset-0 z-10 p-4">
           <div className="pointer-events-auto ml-auto w-[230px] rounded-2xl glass-float p-3.5">
@@ -646,13 +615,10 @@ function LocationCombobox({
   onChange: (value: Coordinates | null) => void;
   tone: "sol" | "iris";
 }) {
-  const [query, setQuery] = useState(value?.label ?? "");
+  const [typed, setTyped] = useState("");
+  const query = value?.label ?? typed;
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setQuery(value?.label ?? "");
-  }, [value]);
 
   useEffect(() => {
     if (!open) return;
@@ -683,14 +649,25 @@ function LocationCombobox({
         />
         {label}
       </div>
-      <input
+      <Input
+        aria-label={label}
+        aria-expanded={open}
         value={query}
         onChange={(event) => {
-          setQuery(event.target.value);
-          onChange(null);
+          setTyped(event.target.value);
+          if (value) onChange(null);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+          if (event.key === "Enter" && open && results.length === 1) {
+            event.preventDefault();
+            onChange(results[0]);
+            setTyped("");
+            setOpen(false);
+          }
+        }}
         placeholder="Şehir veya konum ara..."
         className={cn(
           "h-10 w-full rounded-lg border bg-obsidian/60 px-3 text-xs text-white outline-none transition-colors placeholder:text-ink-500",
@@ -714,7 +691,7 @@ function LocationCombobox({
               type="button"
               onClick={() => {
                 onChange(location);
-                setQuery(location.label);
+                setTyped("");
                 setOpen(false);
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] text-ink-200 transition-colors hover:bg-white/[0.06] hover:text-white"

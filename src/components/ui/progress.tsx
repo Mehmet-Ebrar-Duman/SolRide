@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import * as React from "react";
+import { Progress as ProgressPrimitive } from "radix-ui";
 import { cn } from "@/lib/cn";
 
 const toneMap = {
@@ -10,35 +11,41 @@ const toneMap = {
   danger: "from-red-500 to-red-400 shadow-[0_0_18px_rgba(239,68,68,0.35)]",
 };
 
-interface ProgressProps {
-  value: number;
+interface ProgressProps
+  extends React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> {
+  value?: number;
   tone?: keyof typeof toneMap;
-  className?: string;
   trackClassName?: string;
 }
 
-export function Progress({
-  value,
-  tone = "sol",
-  className,
-  trackClassName,
-}: ProgressProps) {
+const Progress = React.forwardRef<
+  React.ElementRef<typeof ProgressPrimitive.Root>,
+  ProgressProps
+>(({ className, trackClassName, value = 0, tone = "sol", ...props }, ref) => {
   const clamped = Math.max(0, Math.min(100, value));
-
   return (
-    <div
+    <ProgressPrimitive.Root
+      ref={ref}
+      data-slot="progress"
+      value={clamped}
       className={cn(
-        "h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]",
+        "relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]",
         trackClassName,
         className
       )}
+      {...props}
     >
-      <motion.div
-        initial={{ width: 0 }}
-        animate={{ width: `${clamped}%` }}
-        transition={{ type: "spring", stiffness: 90, damping: 20 }}
-        className={cn("h-full rounded-full bg-gradient-to-r", toneMap[tone])}
+      <ProgressPrimitive.Indicator
+        data-slot="progress-indicator"
+        className={cn(
+          "h-full w-full flex-1 rounded-full bg-gradient-to-r transition-transform duration-300 ease-out",
+          toneMap[tone]
+        )}
+        style={{ transform: `translateX(-${100 - clamped}%)` }}
       />
-    </div>
+    </ProgressPrimitive.Root>
   );
-}
+});
+Progress.displayName = ProgressPrimitive.Root.displayName;
+
+export { Progress };

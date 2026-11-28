@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useRef, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import {
   ArrowRight,
@@ -39,8 +40,10 @@ import {
   formatDuration,
 } from "@/lib/utils";
 import {
+  DEVNET_GENESIS_HASH,
   ESCROW_VAULT,
   generateDemoSignature,
+  isValidPublicKey,
   solToLamports,
   truncateAddress,
 } from "@/lib/solana";
@@ -50,36 +53,25 @@ import { cn } from "@/lib/cn";
 export function ReserveModal() {
   const { state, dispatch } = useApp();
   const { connection } = useConnection();
+  const { visible: adapterVisible } = useWalletModal();
   const { publicKey, connected, sendTransaction } = useWallet();
 
   const listing = state.listings.find(
     (item) => item.id === state.reserveModalListingId
   );
-  const [passengerCount, setPassengerCount] = useState(1);
+  const [groupSize, setPassengerCount] = useState(1);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!listing) return;
-    setPassengerCount(
-      listing.type === "PASSENGER_REQUEST"
-        ? listing.currentPassengers ?? listing.maxPassengers
-        : 1
-    );
-  }, [
-    listing,
-    listing?.id,
-    listing?.type,
-    listing?.currentPassengers,
-    listing?.maxPassengers,
-  ]);
+  const submittingRef = useRef(false);
 
   const isDriverOffer = listing?.type === "DRIVER_OFFER";
+  const passengerCount = isDriverOffer ? groupSize : listing?.currentPassengers ?? listing?.maxPassengers ?? 1;
   const profile = isDriverOffer
     ? listing?.driverProfile
     : listing?.passengerProfile;
 
-  const economics = useMemo(() => {
-    if (!listing) return null;
+  const priceSOL = listing ? convert(listing.price.amount, listing.price.currency, "SOL", state.rates) : 0;
+  const priceUSD = listing ? convert(listing.price.amount, listing.price.currency, "USD", state.rates) : 0;
+  const economics = listing ? (() => {
     const driverTier = isDriverOffer
       ? listing.driverProfile?.tier ?? "STANDARD"
       : state.user.tier;
@@ -87,7 +79,7 @@ export function ReserveModal() {
       ? state.user.tier
       : listing.passengerProfile?.tier ?? "STANDARD";
     const result = calculateCommissionAndCashback(
-      listing.price.solAmount,
+      priceSOL,
       driverTier,
       passengerTier
     );
@@ -96,82 +88,99 @@ export function ReserveModal() {
       userCashback:
         isDriverOffer ? result.passengerCashback : result.driverCashback,
     };
-  }, [listing, isDriverOffer, state.user.tier]);
+  })() : null;
 
-  if (!listing) return null;
+  if (!listing || state.walletModalOpen || adapterVisible) return null;
 
   const localAmount = convert(
-    listing.price.usdAmount,
+    priceUSD,
     "USD",
     state.selectedCurrency,
     state.rates
   );
   const tier = profile?.tier ?? "STANDARD";
   const hasActiveTrip = state.activeTrip !== null;
+  const actualDeposit = isDriverOffer && connected && publicKey;
+  const vaultConfigured = isValidPublicKey(ESCROW_VAULT);
+  const walletReady = connected || state.demoWalletConnected;
+  const hasFunds = !isDriverOffer || connected || state.user.solBalance >= priceSOL;
 
   function close() {
     dispatch({ type: "SET_RESERVE_MODAL", payload: null });
   }
 
   function handleReject() {
-    if (!listing) return;
-    dispatch({ type: "REMOVE_LISTING", payload: listing.id });
+    if (!listing || submittingRef.current) return;
+    dispatch({ type: "REJECT_REQUEST", payload: listing.id });
     dispatch({ type: "SET_RESERVE_MODAL", payload: null });
     toast.success("Yolcu talebi reddedildi ve listeden kaldırıldı.");
   }
 
-  async function handleConfirm() {    if (!listing || hasActiveTrip || submitting) return;
+  async function handleConfirm() {
+    if (!listing || listing.status !== "OPEN" || hasActiveTrip || submittingRef.current || !walletReady || !hasFunds) return;
+    submittingRef.current = true;
     setSubmitting(true);
+    const lockedAt = new Date().toISOString();
+    const lockedRates = { ...state.rates, lockedAt };
+    let proof: EscrowProof;
 
-    let proof: EscrowProof | undefined;
-
-    if (connected && publicKey) {
-      try {
-        const transaction = new Transaction().add(
-          SystemProgram.transfer({
-            fromPubkey: publicKey,
-            toPubkey: new PublicKey(ESCROW_VAULT),
-            lamports: solToLamports(listing.price.solAmount),
-          })
-        );
-        const signature = await sendTransaction(transaction, connection);
-        await connection.confirmTransaction(signature, "confirmed");
-        proof = {
-          signature,
-          mode: "devnet",
-          wallet: publicKey.toBase58(),
-          escrowWallet: ESCROW_VAULT,
-          lockedAt: new Date().toISOString(),
-        };
-        toast.success("Escrow Devnet'te kilitlendi.");
-      } catch {
-        toast.warning(
-          "Devnet işlemi tamamlanmadı. Kesintisiz demo moduna geçildi."
-        );
+    try {
+      if (actualDeposit) {
+        if (!vaultConfigured) throw new Error("Devnet kasa adresi yapılandırılmalı.");
+        const payer = actualDeposit.toBase58();
+        if (payer === ESCROW_VAULT) throw new Error("Kasa ve ödeme cüzdanı farklı olmalı.");
+        const pendingKey = "solride_devnet_pending:" + payer + ":" + listing.id;
+        const saved = localStorage.getItem(pendingKey);
+        let pending: { signature: string; blockhash: string; lastValidBlockHeight: number } | null = saved ? JSON.parse(saved) : null;
+        if (await connection.getGenesisHash() !== DEVNET_GENESIS_HASH) throw new Error("Seçili RPC Solana Devnet ağına bağlı değil.");
+        if (!pending) {
+          const block = await connection.getLatestBlockhash("confirmed");
+          const transaction = new Transaction({ ...block, feePayer: actualDeposit }).add(
+            SystemProgram.transfer({
+              fromPubkey: actualDeposit,
+              toPubkey: new PublicKey(ESCROW_VAULT),
+              lamports: solToLamports(priceSOL),
+            })
+          );
+          pending = { ...block, signature: await sendTransaction(transaction, connection) };
+          localStorage.setItem(pendingKey, JSON.stringify(pending));
+        }
+        let result;
+        try {
+          result = await connection.confirmTransaction(pending, "confirmed");
+        } catch (error) {
+          const status = (await connection.getSignatureStatuses([pending.signature], { searchTransactionHistory: true })).value[0];
+          if (status?.confirmationStatus === "confirmed" || status?.confirmationStatus === "finalized") {
+            result = { value: { err: status.err } };
+          } else {
+            if (!status && await connection.getBlockHeight("finalized") > pending.lastValidBlockHeight) localStorage.removeItem(pendingKey);
+            throw error;
+          }
+        }
+        if (result.value.err) {
+          localStorage.removeItem(pendingKey);
+          throw new Error("Devnet transferi başarısız oldu.");
+        }
+        proof = { signature: pending.signature, mode: "devnet", wallet: payer, escrowWallet: ESCROW_VAULT, lockedAt };
+      } else {
+        proof = { signature: generateDemoSignature(), mode: "demo", escrowWallet: "", lockedAt };
       }
-    }
 
-    if (!proof) {
-      proof = {
-        signature: generateDemoSignature(),
-        mode: "demo",
-        escrowWallet: ESCROW_VAULT,
-        lockedAt: new Date().toISOString(),
-      };
-      toast.success("Demo escrow kilidi oluşturuldu.");
+      dispatch({ type: "RESERVE_LISTING", payload: { listingId: listing.id, passengerCount, escrowProof: proof, lockedRates } });
+      toast.success(proof.mode === "devnet" ? "Devnet kasa transferi onaylandı." : "Demo escrow kilidi oluşturuldu.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Devnet transferi doğrulanamadı.");
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
-
-    dispatch({
-      type: "RESERVE_LISTING",
-      payload: { listingId: listing.id, passengerCount, escrowProof: proof },
-    });
-    setSubmitting(false);
   }
 
   return (
     <Modal
       open
       onClose={close}
+      hideClose={submitting}
       ariaLabel="Escrow ile rezervasyon"
       className="max-w-lg"
     >
@@ -362,7 +371,7 @@ export function ReserveModal() {
                 SOL
               </div>
               <div className="mono-num mt-0.5 text-sm font-semibold text-iris">
-                {formatCurrency(listing.price.solAmount, "SOL")}
+                {formatCurrency(priceSOL, "SOL")}
               </div>
             </div>
             <div>
@@ -370,7 +379,7 @@ export function ReserveModal() {
                 USD
               </div>
               <div className="mono-num mt-0.5 text-sm font-semibold text-white">
-                {formatCurrency(listing.price.usdAmount, "USD")}
+                {formatCurrency(priceUSD, "USD")}
               </div>
             </div>
           </div>
@@ -409,15 +418,14 @@ export function ReserveModal() {
         <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" />
           <p className="text-[9px] leading-relaxed text-ink-400">
-            {connected
-              ? `Cüzdan bağlı. Onayladığında ${formatCurrency(
-                  listing.price.solAmount,
-                  "SOL"
-                )} Devnet escrow kasasına (${truncateAddress(
-                  ESCROW_VAULT,
-                  5
-                )}) transfer edilir.`
-              : "Cüzdan bağlı değil. Kesintisiz demo modunda gerçekçi bir işlem imzası üretilir; akışın tamamı çalışır."}
+            {actualDeposit
+              ? vaultConfigured
+                ? "Devnet kasa adresi " + truncateAddress(ESCROW_VAULT) + ". Depozito zincirde doğrulanır. GPS, SOS ve ödeme dağıtımı uygulama senaryosunda simüle edilir."
+                : "Devnet kasa adresi yapılandırılmalı. Demo akışı için demo cüzdanı bağlayabilirsin."
+              : walletReady
+                ? isDriverOffer ? "Ödeme demo bakiyenden ayrılır." : "Örnek yolcunun demo depozitosu kullanılır."
+                : "Devam etmek için cüzdan seç."}
+            {!hasFunds && " Demo bakiyen yetersiz. Cüzdan menüsünden 1 SOL airdrop alabilirsin."}
           </p>
         </div>
 
@@ -434,6 +442,7 @@ export function ReserveModal() {
             size="lg"
             className="flex-1"
             onClick={close}
+            disabled={submitting}
           >
             İptal
           </Button>
@@ -442,15 +451,21 @@ export function ReserveModal() {
             shimmer
             className="flex-[1.6]"
             loading={submitting}
-            disabled={hasActiveTrip}
-            onClick={() => void handleConfirm()}
+            disabled={hasActiveTrip || !hasFunds || Boolean(actualDeposit && !vaultConfigured)}
+            onClick={() => {
+              if (!walletReady) {
+                dispatch({ type: "SET_WALLET_MODAL", payload: true });
+                return;
+              }
+              void handleConfirm();
+            }}
           >
             {connected ? (
               <Wallet className="h-4 w-4" />
             ) : (
               <SolanaMark className="h-4 w-4" />
             )}
-            {isDriverOffer ? "Escrow'u kilitle" : "Kabul et"}
+            {walletReady ? isDriverOffer ? "Escrow'u kilitle" : "Kabul et" : "Cüzdan seç"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
@@ -459,6 +474,7 @@ export function ReserveModal() {
           <button
             type="button"
             onClick={handleReject}
+            disabled={submitting}
             className="w-full rounded-lg py-1.5 text-[10px] font-medium text-ink-500 transition-colors hover:text-red-400"
           >
             Talebi reddet ve listeden kaldır
@@ -468,7 +484,7 @@ export function ReserveModal() {
         <div className="flex items-center justify-center gap-3 text-[9px] text-ink-500">
           <span className="flex items-center gap-1">
             <BadgeCheck className="h-3 w-3 text-sol" />
-            Programatik escrow
+            {actualDeposit ? "Devnet depozitosu" : "Demo escrow"}
           </span>
           <span className="h-2.5 w-px bg-white/[0.08]" />
           <span className="flex items-center gap-1">

@@ -16,12 +16,9 @@ function getRemaining() {
 }
 
 export function Countdown({ className }: { className?: string }) {
-  const [remaining, setRemaining] = useState<ReturnType<
-    typeof getRemaining
-  > | null>(null);
+  const [remaining, setRemaining] = useState(getRemaining);
 
   useEffect(() => {
-    setRemaining(getRemaining());
     const id = setInterval(() => setRemaining(getRemaining()), 1000);
     return () => clearInterval(id);
   }, []);

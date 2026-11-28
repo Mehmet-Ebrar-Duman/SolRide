@@ -128,7 +128,10 @@ export function Header() {
     toast.success("Örnek yolcu talebi eklendi.");
   }
 
+  const resetUnavailable = state.activeTrip?.escrowProof?.mode === "devnet";
+
   function resetDemo() {
+    if (resetUnavailable) return;
     dispatch({ type: "RESET_DEMO" });
     toast.success("Demo verileri sıfırlandı.");
   }
@@ -284,7 +287,8 @@ export function Header() {
           <button
             type="button"
             onClick={resetDemo}
-            title="Demo verilerini sıfırla"
+          disabled={resetUnavailable}
+            title={resetUnavailable ? "Aktif Devnet depozitosu varken sıfırlama kapalı" : "Demo verilerini sıfırla"}
             aria-label="Demo verilerini sıfırla"
             className="grid h-7 w-7 place-items-center rounded-lg text-ink-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
@@ -295,7 +299,8 @@ export function Header() {
         <button
           type="button"
           onClick={resetDemo}
-          title="Demo verilerini sıfırla"
+          disabled={resetUnavailable}
+          title={resetUnavailable ? "Aktif Devnet depozitosu varken sıfırlama kapalı" : "Demo verilerini sıfırla"}
           aria-label="Demo verilerini sıfırla"
           className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-ink-400 transition-colors hover:border-red-500/20 hover:bg-red-500/10 hover:text-red-400 xl:hidden"
         >
