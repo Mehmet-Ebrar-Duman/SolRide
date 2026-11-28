@@ -41,29 +41,29 @@ export function WalletHud({ className }: { className?: string }) {
     if (!publicKey) return;
     try {
       await navigator.clipboard.writeText(publicKey.toBase58());
-      toast.success("Cüzdan adresi kopyalandı.");
+      toast.success("Wallet address copied.");
     } catch {
-      toast.error("Adres kopyalanamadı.");
+      toast.error("Unable to copy address.");
     }
   }
 
   return (
     <>
       <Button variant="secondary" size="sm" onClick={() => setWalletOptionsOpen(true)}
-        aria-label="Cüzdan" title="Cüzdan" className={cn("relative h-10 w-10 rounded-full border-border p-0", className)}>
+        aria-label="Wallet" title="Wallet" className={cn("relative h-10 w-10 rounded-full border-border p-0", className)}>
         <Wallet aria-hidden className="h-4 w-4" />
         {(connected || state.demoWalletConnected) && <span aria-hidden className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-sol" />}
       </Button>
-      <Modal open={state.walletModalOpen} onClose={() => setWalletOptionsOpen(false)} ariaLabel="Cüzdan seçenekleri" className="max-w-sm">
+      <Modal open={state.walletModalOpen} onClose={() => setWalletOptionsOpen(false)} ariaLabel="Wallet options" className="max-w-sm">
         <div className="space-y-3 p-6">
-          <h2 className="text-xl font-semibold text-foreground">Cüzdan</h2>
+          <h2 className="text-xl font-semibold text-foreground">Wallet</h2>
           {connected && publicKey ? (
             <>
               <p className="mono-num text-lg text-foreground">{balance === null ? "…" : balance.toFixed(2)} SOL <span className="text-sm text-ink-400">Devnet</span></p>
               <Button variant="secondary" className="w-full" onClick={handleCopy}><Copy className="h-4 w-4" /> {truncateAddress(publicKey.toBase58())}</Button>
               <a className="flex min-h-10 items-center gap-2 text-sm text-sol" href={SOLANA_FAUCET_URL} target="_blank" rel="noreferrer" onClick={() => void handleCopy()}><Droplets className="h-4 w-4" /> Devnet airdrop</a>
-              <a className="flex min-h-10 items-center text-sm text-ink-200" href={solscanAddressUrl(publicKey.toBase58())} target="_blank" rel="noreferrer">Solscan’da görüntüle</a>
-              <Button variant="secondary" className="w-full" onClick={() => { void disconnect(); setWalletOptionsOpen(false); }}><LogOut className="h-4 w-4" /> Bağlantıyı kes</Button>
+              <a className="flex min-h-10 items-center text-sm text-ink-200" href={solscanAddressUrl(publicKey.toBase58())} target="_blank" rel="noreferrer">View on Solscan</a>
+              <Button variant="secondary" className="w-full" onClick={() => { void disconnect(); setWalletOptionsOpen(false); }}><LogOut className="h-4 w-4" /> Disconnect</Button>
             </>
           ) : (
             <>
@@ -71,14 +71,14 @@ export function WalletHud({ className }: { className?: string }) {
               {state.demoWalletConnected ? (
                 <>
                   <p className="mono-num text-lg text-foreground">{state.user.solBalance.toFixed(2)} SOL <span className="text-sm text-ink-400">Demo</span></p>
-                  <Button className="w-full" onClick={() => { dispatch({ type: "DEMO_AIRDROP" }); toast.success("Demo bakiyesine 1 SOL eklendi."); }}>
+                  <Button className="w-full" onClick={() => { dispatch({ type: "DEMO_AIRDROP" }); toast.success("Added 1 SOL to your demo balance."); }}>
                     <Droplets className="h-4 w-4" /> 1 SOL Demo Airdrop
                   </Button>
-                  <Button variant="secondary" className="w-full" onClick={() => { dispatch({ type: "SET_DEMO_WALLET", payload: false }); setWalletOptionsOpen(false); }}>Demo cüzdanı ayır</Button>
+                  <Button variant="secondary" className="w-full" onClick={() => { dispatch({ type: "SET_DEMO_WALLET", payload: false }); setWalletOptionsOpen(false); }}>Disconnect demo wallet</Button>
                 </>
               ) : (
                 <Button className="w-full" onClick={() => { dispatch({ type: "SET_DEMO_WALLET", payload: true }); setWalletOptionsOpen(false); }}>
-                  Demo Cüzdan Bağla ({state.user.solBalance.toFixed(2)} SOL)
+                  Connect demo wallet ({state.user.solBalance.toFixed(2)} SOL)
                 </Button>
               )}
             </>

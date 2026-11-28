@@ -65,8 +65,8 @@ export function HistoryTab() {
   const [shownCoupon, setShownCoupon] = useState<Coupon>();
   const mapTrip = state.completedTrips.find(({ id }) => id === mapTripId) ?? state.completedTrips[0];
   const historyMarkers = useMemo(() => state.completedTrips.filter(({ id }) => id !== mapTrip?.id).flatMap((trip) => [
-    { coords: trip.origin, label: "Başlangıç", tone: "emerald" as const },
-    { coords: trip.destination, label: "Varış", tone: "violet" as const },
+    { coords: trip.origin, label: "Pickup", tone: "emerald" as const },
+    { coords: trip.destination, label: "Destination", tone: "violet" as const },
   ]), [state.completedTrips, mapTrip?.id]);
   const allBadges = useMemo(() => [
     ...Object.values(BADGE_LIBRARY),
@@ -85,7 +85,7 @@ export function HistoryTab() {
     dispatch({ type: "CLAIM_COUPON", payload: couponId });
     setShownCoupon(coupon);
     toast.success(
-      `${coupon?.brand ?? "Kupon"} kuponu cüzdanına eklendi. Kod: ${
+      `${coupon?.brand ?? "Coupon"} coupon added to your wallet. Code: ${
         coupon?.code ?? ""
       }`
     );
@@ -95,15 +95,15 @@ export function HistoryTab() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Geçmiş ve rozetler</h1>
-          <p className="text-sm text-ink-400">{user.totalTrips} yolculuk · {user.badges.length} rozet · {formatNumber(user.co2SavedKg, 1)} kg CO₂ tasarrufu</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">History and badges</h1>
+          <p className="text-sm text-ink-400">{user.totalTrips} rides · {user.badges.length} badges · {formatNumber(user.co2SavedKg, 1)} kg CO₂ saved</p>
         </div>
         {/* ─── Section switch ───────────────────────────────────────────── */}
         <div className="mt-6 flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
           {[
-            { id: "trips" as const, label: "Yolculuk geçmişi", icon: <History className="h-3.5 w-3.5" /> },
-            { id: "badges" as const, label: "Rozet vitrini", icon: <Award className="h-3.5 w-3.5" /> },
-            { id: "coupons" as const, label: "Marka kuponları", icon: <Ticket className="h-3.5 w-3.5" /> },
+            { id: "trips" as const, label: "Ride history", icon: <History className="h-3.5 w-3.5" /> },
+            { id: "badges" as const, label: "Badge collection", icon: <Award className="h-3.5 w-3.5" /> },
+            { id: "coupons" as const, label: "Brand coupons", icon: <Ticket className="h-3.5 w-3.5" /> },
           ].map((item) => (
             <button
               key={item.id}
@@ -120,10 +120,10 @@ export function HistoryTab() {
               <span className="hidden sm:inline">{item.label}</span>
               <span className="sm:hidden">
                 {item.id === "trips"
-                  ? "Geçmiş"
+                  ? "History"
                   : item.id === "badges"
                     ? "Rozet"
-                    : "Kupon"}
+                    : "Coupon"}
               </span>
               {item.id === "coupons" && (
                 <span className="rounded-md bg-sol/10 px-1 py-0.5 text-xs text-sol">
@@ -143,8 +143,8 @@ export function HistoryTab() {
                   <div className="rounded-lg border border-border bg-surface/60">
                     <EmptyState
                       icon={<History className="h-7 w-7" />}
-                      title="Henüz tamamlanan yolculuk yok"
-                      description="İlk escrow yolculuğunu tamamladığında geçmiş, rozetler ve karbon tasarrufun burada birikir."
+                      title="No completed rides yet"
+                      description="Complete your first ride to see your history, badges, and estimated carbon savings."
                       action={
                         <Button
                           onClick={() =>
@@ -152,7 +152,7 @@ export function HistoryTab() {
                           }
                         >
                           <Compass className="h-4 w-4" />
-                          Yolculuk bul
+                          Find a ride
                         </Button>
                       }
                       className="min-h-[360px]"
@@ -176,7 +176,7 @@ export function HistoryTab() {
                             <div className="flex items-center justify-between gap-2">
                               <span className="inline-flex items-center gap-1.5 rounded-md border border-sol/20 bg-sol/[0.06] px-2 py-1 text-xs font-bold text-sol">
                                 <Check className="h-3 w-3" />
-                                Tamamlandı
+                                Completed
                               </span>
                               <span className="flex items-center gap-1 text-xs text-ink-400">
                                 <CalendarDays className="h-3 w-3" />
@@ -196,7 +196,7 @@ export function HistoryTab() {
                                 </div>
                                 <div className="my-1 text-xs text-ink-500">
                                   {formatDistance(trip.distanceKm)} ·{" "}
-                                  {trip.userRole === "driver" ? "Sürücü" : "Yolcu"}
+                                  {trip.userRole === "driver" ? "Driver" : "Passenger"}
                                 </div>
                                 <div className="truncate text-xs font-semibold text-foreground">
                                   {trip.destination.label}
@@ -227,20 +227,20 @@ export function HistoryTab() {
                               {rating !== undefined && (
                                 <span className="inline-flex items-center gap-1 text-xs text-ink-300">
                                   <Star className="h-3.5 w-3.5 fill-gold text-gold" />
-                                  {trip.userRole === "passenger" ? "Sürücüye" : "Yolcuya"} verdiğin puan · {rating}/5
+                                  {trip.userRole === "passenger" ? "Driver" : "Passenger"} rating you gave · {rating}/5
                                 </span>
                               )}
                               {trip.earnedBadges.length > 0 && (
                                 <span className="inline-flex items-center gap-1 rounded-md bg-gold/[0.06] px-1.5 py-1 text-xs text-gold">
                                   <Award className="h-3 w-3" />
-                                  {trip.earnedBadges.length} yeni rozet
+                                  {trip.earnedBadges.length} new badges
                                 </span>
                               )}
                             </div>
 
                             {trip.feedback?.comment && <p className="mt-3 break-words text-sm text-ink-300">{trip.feedback.comment}</p>}
                             <Button size="sm" variant="secondary" className="mt-3" onClick={() => setMapTripId(trip.id)} aria-pressed={mapTrip?.id === trip.id}>
-                              <Route className="h-3.5 w-3.5" /> Haritada göster
+                              <Route className="h-3.5 w-3.5" /> Show on map
                             </Button>
                             {trip.earnedBadges.length > 0 && (
                               <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
@@ -271,13 +271,13 @@ export function HistoryTab() {
 
               <aside className="space-y-4">
                 <div className="space-y-4">
-                {mapTrip && <div className="isolate h-64 overflow-hidden rounded-lg border border-border" aria-label="Geçmiş rotalar"><MapView origin={mapTrip.origin} destination={mapTrip.destination} routePoints={mapTrip.routePoints} extraMarkers={historyMarkers} showRoute /></div>}
+                {mapTrip && <div className="isolate h-64 overflow-hidden rounded-lg border border-border" aria-label="Past routes"><MapView origin={mapTrip.origin} destination={mapTrip.destination} routePoints={mapTrip.routePoints} extraMarkers={historyMarkers} showRoute /></div>}
                 <ReviewsCard />
               </div>
                 <div className="rounded-lg border border-border bg-surface/60 p-4">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
                     <Trophy className="h-3 w-3 text-gold" />
-                    Seviye ekonomisi
+                    Membership tiers
                   </div>
                   <div className="mt-3 space-y-2">
                     {(
@@ -320,10 +320,10 @@ export function HistoryTab() {
                           </div>
                           <div className="text-right">
                             <div className="mono-num text-xs font-semibold text-sol">
-                              %{Math.round(config.cashbackRate * 100)}
+                              {formatNumber(config.cashbackRate * 100, config.cashbackRate === 0.015 ? 1 : 0)}%
                             </div>
                             <div className="mono-num text-xs text-ink-500">
-                              {config.monthlyRewardSOL} SOL/ay
+                              {config.monthlyRewardSOL} SOL/month
                             </div>
                           </div>
                         </div>
@@ -342,10 +342,10 @@ export function HistoryTab() {
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
                       <Award className="h-3 w-3 text-gold" />
-                      Mekân rozetleri
+                      Place badges
                     </div>
                     <h2 className="mt-1 text-base font-semibold tracking-[-0.02em] text-foreground">
-                      Keşif vitrini
+                      Place collection
                     </h2>
                   </div>
                   <span className="mono-num rounded-lg border border-gold/20 bg-gold/[0.06] px-2 py-1 text-xs font-semibold text-gold">
@@ -379,7 +379,7 @@ export function HistoryTab() {
                           {badge.name}
                         </div>
                         <div className="text-xs text-ink-500">
-                          {unlocked ? "Açıldı" : "Kilitli"}
+                          {unlocked ? "Unlocked" : "Locked"}
                         </div>
                       </div>
                     );
@@ -391,14 +391,14 @@ export function HistoryTab() {
                 <SpotlightCard color="sol" className="p-4">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-sol">
                     <Sparkles className="h-3 w-3" />
-                    Rozet nasıl kazanılır
+                    How to earn badges
                   </div>
                   <ul className="mt-3 space-y-2">
                     {[
-                      "Varış noktası mekân rozetiyle eşleşen bir yolculuk tamamla.",
-                      "Karşı taraftan 5 yıldız al.",
-                      "Toplam 10 kg CO₂ tasarrufu eşiğini geç.",
-                      "Liderlik tablosunda ilk 10'a gir.",
+                      "Complete a ride to a destination with a place badge.",
+                      "Receive a five-star rating from the other participant.",
+                      "Save an estimated 10 kg of CO₂ across your rides.",
+                      "Reach the top 10 on the leaderboard.",
                     ].map((item) => (
                       <li
                         key={item}
@@ -416,10 +416,10 @@ export function HistoryTab() {
                 <div className="rounded-lg border border-border bg-surface/60 p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-ink-500">
-                      Koleksiyon ilerlemesi
+                      Collection progress
                     </span>
                     <span className="mono-num text-xs text-foreground">
-                      %{Math.round((user.badges.length / allBadges.length) * 100)}
+                      {Math.round((user.badges.length / allBadges.length) * 100)}%
                     </span>
                   </div>
                   <div className="mt-2">
@@ -438,11 +438,11 @@ export function HistoryTab() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold tracking-[-0.02em] text-foreground">
-                    Marka kuponları
+                    Brand coupons
                   </h2>
                 </div>
                 <span className="rounded-lg border border-sol/20 bg-sol/[0.06] px-2 py-1 text-xs font-semibold text-sol">
-                  {user.badges.length} rozet · {coupons.filter((c) => c.unlocked).length} açık
+                  {user.badges.length} badges · {coupons.filter((c) => c.unlocked).length} available
                 </span>
               </div>
 
@@ -475,7 +475,7 @@ export function HistoryTab() {
                             {coupon.discount}
                           </div>
                           <div className="text-xs text-ink-500">
-                            indirim
+                            off
                           </div>
                         </div>
                       </div>
@@ -500,7 +500,7 @@ export function HistoryTab() {
                         {unlocked ? (
                           claimed ? (
                             <Button size="sm" variant="secondary" className="w-full" onClick={() => setShownCoupon(coupon)}>
-                              <Ticket className="h-3.5 w-3.5" /> QR kodunu göster
+                              <Ticket className="h-3.5 w-3.5" /> Show QR code
                             </Button>
                           ) : (
                             <Button
@@ -510,14 +510,14 @@ export function HistoryTab() {
                               onClick={() => claimCoupon(coupon.id)}
                             >
                               <Ticket className="h-3.5 w-3.5" />
-                              Kuponu al
+                              Claim coupon
                             </Button>
                           )
                         ) : (
                           <div className="flex items-center justify-between text-xs text-ink-500">
                             <span className="flex items-center gap-1">
                               <Lock className="h-3 w-3" />
-                              {coupon.minBadges} rozet gerekli
+                              {coupon.minBadges} badges required
                             </span>
                             <span className="mono-num">
                               {user.badges.length}/{coupon.minBadges}
@@ -533,12 +533,12 @@ export function HistoryTab() {
           )}
         </div>
       </div>
-      <Modal open={Boolean(shownCoupon)} onClose={() => setShownCoupon(undefined)} ariaLabel="İndirim kuponu" className="max-w-sm">
+      <Modal open={Boolean(shownCoupon)} onClose={() => setShownCoupon(undefined)} ariaLabel="Discount coupon" className="max-w-sm">
         {shownCoupon && <div className="grid justify-items-center gap-3 p-6">
           <h2 className="text-lg font-semibold">{shownCoupon.brand} · {shownCoupon.discount}</h2>
-          <QRCodeSVG value={shownCoupon.code} size={168} marginSize={4} title={shownCoupon.brand + " indirim kodu"} />
+          <QRCodeSVG value={shownCoupon.code} size={168} marginSize={4} title={shownCoupon.brand + " discount code"} />
           <code className="mono-num text-sol">{shownCoupon.code}</code>
-          <p className="text-xs text-ink-400">Demo kuponu</p>
+          <p className="text-xs text-ink-400">Demo coupon</p>
         </div>}
       </Modal>
     </div>
@@ -552,10 +552,10 @@ export function ReviewsCard() {
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
           <Star className="h-3 w-3 fill-gold text-gold" />
-          Son yorumlar
+          Recent reviews
         </span>
         <span className="text-xs text-ink-500">
-          {state.reviews.length} yorum
+          {state.reviews.length} reviews
         </span>
       </div>
       <div className="mt-3 space-y-3">
@@ -576,7 +576,7 @@ export function ReviewsCard() {
                   ) : (
                     <UserRound className="h-2.5 w-2.5" />
                   )}
-                  {review.role === "driver" ? "Sürücü" : "Yolcu"}
+                  {review.role === "driver" ? "Driver" : "Passenger"}
                   <span>·</span>
                   <span className="flex items-center gap-0.5">
                     <Star className="h-2 w-2 fill-gold text-gold" />

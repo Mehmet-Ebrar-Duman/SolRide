@@ -13,14 +13,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
-import { convert, formatCurrency, formatDateShort, formatDistance, formatDuration, formatTime } from "@/lib/utils";
+import { convert, formatCurrency, formatDateShort, formatDistance, formatDuration, formatTime, normalizeSearchText } from "@/lib/utils";
 import type { Listing } from "@/types";
 
 type Filter = "ALL" | Listing["type"];
-
-function searchKey(value: string) {
-  return value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
-}
 
 export function FindRideTab() {
   const { state, dispatch } = useApp();
@@ -30,11 +26,11 @@ export function FindRideTab() {
   const [showMobileMap, setShowMobileMap] = useState(false);
 
   const filtered = useMemo(() => {
-    const query = searchKey(search.trim());
+    const query = normalizeSearchText(search.trim());
     return state.listings.filter((listing) => {
       if (listing.status !== "OPEN" || (filter !== "ALL" && listing.type !== filter)) return false;
       return [listing.origin.label, listing.destination.label, listing.driverProfile?.name, listing.passengerProfile?.name]
-        .some((value) => value && searchKey(value).includes(query));
+        .some((value) => value && normalizeSearchText(value).includes(query));
     });
   }, [state.listings, search, filter]);
 
@@ -42,7 +38,7 @@ export function FindRideTab() {
   const otherMarkers = useMemo(() => filtered.filter(({ id }) => id !== selected?.id).map((listing) => ({
     coords: listing.origin,
     tone: "sky" as const,
-    label: listing.type === "DRIVER_OFFER" ? "Sürücü ilanı" : "Yolcu talebi",
+    label: listing.type === "DRIVER_OFFER" ? "Driver offer" : "Passenger request",
     onSelect: () => setSelectedId(listing.id),
   })), [filtered, selected?.id]);
 
@@ -56,13 +52,13 @@ export function FindRideTab() {
     return {
       ours: (offer ? listing.driverId : listing.passengerId) === state.user.id,
       role: offer ? "passenger" as const : "driver" as const,
-      label: offer ? "Rezerve et" : "Teklifi kabul et",
+      label: offer ? "Book ride" : "Review request",
     };
   }
 
   function actionButton(listing: Listing) {
     const action = actionFor(listing);
-    if (action.ours) return <Badge variant="outline" className="text-ink-300">Senin ilanın</Badge>;
+    if (action.ours) return <Badge variant="outline" className="text-ink-300">Your listing</Badge>;
     return (
       <Button
         size="sm"
@@ -83,31 +79,31 @@ export function FindRideTab() {
       <section className={cn("workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface", showMobileMap && "hidden lg:flex")}>
         <div className="shrink-0 border-b border-border px-4 pb-4 pt-5 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground">Yolculuk bul</h1>
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground">Find a ride</h1>
             <Button variant="secondary" size="sm" className="lg:hidden" onClick={() => setShowMobileMap(true)}>
-              <Map className="h-4 w-4" /> Harita
+              <Map className="h-4 w-4" /> Map
             </Button>
           </div>
           <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="İlan ara" placeholder="Şehir, rota veya kişi ara" className="h-11 bg-muted pl-9 text-sm" />
+            <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search listings" placeholder="Search by city, route, or name" className="h-11 bg-muted pl-9 text-sm" />
           </div>
           <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)} className="mt-3">
-            <TabsList aria-label="İlan türü" className="grid h-auto w-full grid-cols-[0.72fr_1.14fr_1.14fr] bg-muted p-1">
-              <TabsTrigger value="ALL" className="px-1 py-2 text-xs">Tümü</TabsTrigger>
-              <TabsTrigger value="DRIVER_OFFER" className="px-1 py-2 text-xs">Sürücü İlanları</TabsTrigger>
-              <TabsTrigger value="PASSENGER_REQUEST" className="px-1 py-2 text-xs">Yolcu Talepleri</TabsTrigger>
+            <TabsList aria-label="Listing type" className="grid h-auto w-full grid-cols-[0.72fr_1.14fr_1.14fr] bg-muted p-1">
+              <TabsTrigger value="ALL" className="px-1 py-2 text-xs">All</TabsTrigger>
+              <TabsTrigger value="DRIVER_OFFER" className="px-1 py-2 text-xs">Driver Offers</TabsTrigger>
+              <TabsTrigger value="PASSENGER_REQUEST" className="px-1 py-2 text-xs">Passenger Requests</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
-          <p className="sr-only" aria-live="polite">{filtered.length} açık ilan</p>
+          <p className="sr-only" aria-live="polite">{filtered.length} open listings</p>
           {filtered.length === 0 && (
             <EmptyState
               icon={<Search className="h-6 w-6" />}
-              title="Eşleşen ilan yok"
-              description="Başka bir konum, kişi veya ilan türü ara."
-              action={<Button variant="secondary" onClick={() => { setSearch(""); setFilter("ALL"); }}>Filtreleri temizle</Button>}
+              title="No matching listings"
+              description="Try a different place, name, or listing type."
+              action={<Button variant="secondary" onClick={() => { setSearch(""); setFilter("ALL"); }}>Clear filters</Button>}
               className="min-h-56"
             />
           )}
@@ -123,7 +119,7 @@ export function FindRideTab() {
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="outline" className={cn("gap-1.5", offer ? "border-border text-foreground" : "border-border text-foreground")}>
                       {offer ? <CarFront className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
-                      {offer ? "Sürücü ilanı" : "Yolcu talebi"}
+                      {offer ? "Driver offer" : "Passenger request"}
                     </Badge>
                     <span className="flex shrink-0 items-center gap-1 text-xs text-ink-400">
                       <Clock3 className="h-3 w-3" /> {formatDateShort(listing.departureTime)} · {formatTime(listing.departureTime)}
@@ -132,14 +128,14 @@ export function FindRideTab() {
                   <button type="button" aria-pressed={active} onClick={(event) => { event.stopPropagation(); setSelectedId(listing.id); setShowMobileMap(true); }} className="mt-3 flex w-full items-center gap-2.5 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-sol">
                     <RouteSummary listing={listing} />
                     <MapPin className="ml-auto mr-1 h-4 w-4 shrink-0 text-ink-400" aria-hidden />
-                    <span className="sr-only">Rotayı haritada göster</span>
+                    <span className="sr-only">Show route on map</span>
                   </button>
                   <div className="mt-3 flex items-center gap-2">
-                    <Avatar name={profile?.name ?? "Bilinmeyen"} initials={profile?.avatar} size="sm" verified={profile?.kycVerified} />
+                    <Avatar name={profile?.name ?? "Unknown"} initials={profile?.avatar} size="sm" verified={profile?.kycVerified} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-xs font-semibold text-foreground">{profile?.name ?? "Bilinmeyen"}</span>
-                        {profile?.kycVerified && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sol" aria-label="KYC onaylı" />}
+                        <span className="truncate text-xs font-semibold text-foreground">{profile?.name ?? "Unknown"}</span>
+                        {profile?.kycVerified && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sol" aria-label="Verified driver" />}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1 text-xs text-ink-400">
                         <Star className="h-2.5 w-2.5 fill-gold text-gold" />
@@ -148,14 +144,14 @@ export function FindRideTab() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-xs text-ink-300">
-                      <span className="flex items-center gap-1"><Users className="h-3 w-3" />{offer ? listing.maxPassengers + " koltuk" : (listing.currentPassengers ?? listing.maxPassengers) + " yolcu"}</span>
+                      <span className="flex items-center gap-1"><Users className="h-3 w-3" />{offer ? listing.maxPassengers + " seats" : (listing.currentPassengers ?? listing.maxPassengers) + " passengers"}</span>
                       {!offer && <span className="flex items-center gap-1"><Briefcase className="h-3 w-3" />{listing.luggageCount ?? 0}</span>}
                     </div>
                   </div>
                   <div onClick={(event) => event.stopPropagation()} className="mt-3 flex min-w-0 items-end justify-between gap-2 border-t border-border pt-3">
                     <div className="min-w-0">
                       <div className="mono-num truncate text-base font-semibold text-foreground">{formatCurrency(price, state.selectedCurrency)} <span className="text-xs font-medium text-ink-400">{state.selectedCurrency}</span></div>
-                      <div className="flex flex-wrap items-baseline gap-x-1 text-xs"><span className="mono-num whitespace-nowrap text-foreground">{formatCurrency(sol, "SOL")} SOL</span><span className="whitespace-nowrap text-ink-400">· araç başı</span></div>
+                      <div className="flex flex-wrap items-baseline gap-x-1 text-xs"><span className="mono-num whitespace-nowrap text-foreground">{formatCurrency(sol, "SOL")} SOL</span><span className="whitespace-nowrap text-ink-400">· per vehicle</span></div>
                     </div>
                     <div className="shrink-0">{actionButton(listing)}</div>
                   </div>
@@ -166,11 +162,11 @@ export function FindRideTab() {
         </div>
       </section>
 
-      <section aria-label="Yolculuk haritası" className={cn("workspace-map discover-map relative min-w-0 flex-1", !showMobileMap && "hidden lg:block")}>
+      <section aria-label="Ride map" className={cn("workspace-map discover-map relative min-w-0 flex-1", !showMobileMap && "hidden lg:block")}>
         <MapView origin={selected?.origin} destination={selected?.destination} routePoints={selected?.routePoints} extraMarkers={otherMarkers} showRoute={Boolean(selected)} />
         <div className="pointer-events-none absolute inset-0 z-10 px-3 py-4 sm:px-5">
           <Button variant="secondary" size="sm" className="pointer-events-auto bg-surface lg:hidden" onClick={() => setShowMobileMap(false)}>
-            <List className="h-4 w-4" /> İlan listesi
+            <List className="h-4 w-4" /> Listing list
           </Button>
           {selected && (
             <div className="pointer-events-auto absolute bottom-7 left-3 right-3 max-w-[350px] sm:left-5 sm:right-5 lg:hidden">

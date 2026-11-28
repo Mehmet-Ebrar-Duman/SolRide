@@ -17,9 +17,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SolRide — Solana Web3 Paylaşımlı Yolculuk",
+  title: "SolRide — Web3 Ridesharing on Solana",
   description:
-    "SolRide ile aynı yöne giden yolcuları ve sürücüleri keşfet. Rota ara, yer ayır veya yolculuğunu paylaş.",
+    "Find people heading your way. Search routes, reserve a seat, or share your ride with SolRide.",
   keywords: [
     "Solana",
     "Web3",
@@ -30,9 +30,10 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "SolRide" }],
   openGraph: {
-    title: "SolRide — Solana Web3 Paylaşımlı Yolculuk",
+    locale: "en_US",
+    title: "SolRide — Web3 Ridesharing on Solana",
     description:
-      "Aynı yöne giden yolcular ve sürücüler için paylaşımlı yolculuk.",
+      "Shared rides for passengers and drivers heading the same way.",
     type: "website",
   },
 };
@@ -49,7 +50,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="tr" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">{children}</body>
     </html>
   );

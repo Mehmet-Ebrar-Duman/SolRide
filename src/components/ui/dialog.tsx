@@ -69,7 +69,7 @@ function DialogContent({
           {showCloseButton && (
             <DialogPrimitive.Close
               data-slot="dialog-close"
-              aria-label="Kapat"
+              aria-label="Close"
               className="absolute right-4 top-4 z-20 grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-ink-400 transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-sol/40"
             >
               <X className="h-4 w-4" />

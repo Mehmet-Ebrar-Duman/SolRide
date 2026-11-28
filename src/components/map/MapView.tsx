@@ -15,7 +15,7 @@ export const MapView = dynamic(
             <div className="absolute inset-0 animate-spin rounded-full border-2 border-sol border-t-transparent" />
           </div>
           <p className="text-xs font-semibold text-ink-500">
-            Harita yükleniyor
+            Loading map
           </p>
         </div>
       </div>

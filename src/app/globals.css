@@ -126,3 +126,24 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes workspace-reveal {
+  from { clip-path: inset(100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes workspace-exit {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3vh); }
+}
+
+html[data-solride-transition="workspace"]::view-transition-old(root) {
+  animation: workspace-exit 580ms cubic-bezier(.22, 1, .36, 1) both;
+  mix-blend-mode: normal;
+}
+
+html[data-solride-transition="workspace"]::view-transition-new(root) {
+  z-index: 1;
+  animation: workspace-reveal 580ms cubic-bezier(.22, 1, .36, 1) both;
+  mix-blend-mode: normal;
+}

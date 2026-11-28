@@ -10,6 +10,7 @@ import {
   ActiveTrip,
   Badge,
   CompletedTrip,
+  Coordinates,
   Currency,
   EscrowProof,
   EscrowStatus,
@@ -26,6 +27,8 @@ import {
   BASE_RATES,
   COUPON_LIBRARY,
   MOCK_REVIEWS,
+  MOCK_EXTERNAL_USERS,
+  PRESET_LOCATIONS,
   badgeForDestination,
   buildDefaultUserProfile,
   buildMockLeaderboard,
@@ -35,6 +38,7 @@ import {
   calculateLeaderboardScore,
   convert,
   getTierByRank,
+  normalizeSearchText,
 } from "@/lib/utils";
 
 // ─── State Shape ──────────────────────────────────────────────────────────────
@@ -442,10 +446,90 @@ function buildInitialState(): AppState {
   };
 }
 
+// Refresh built-in demo copy in saved snapshots while preserving ride and wallet state.
+function localizeStoredDemo(base: AppState, stored: Partial<AppState>): Partial<AppState> {
+  const badges = new Map(Object.values(BADGE_LIBRARY).map((badge) => [badge.id, badge]));
+  const profiles = new Map(MOCK_EXTERNAL_USERS.map((profile) => [profile.id, profile.name]));
+  const notes = new Map(base.listings.map((listing) => [listing.id, listing.notes]));
+  const reviews = new Map(base.reviews.map((review) => [review.id, review]));
+  const competitors = new Map(base.leaderboard.map((entry) => [entry.id, entry.name]));
+
+  function localizeStop(stop: Coordinates): Coordinates {
+    const known = PRESET_LOCATIONS.find(({ lat, lng }) => lat === stop.lat && lng === stop.lng);
+    return known ? { ...stop, label: known.label } : stop;
+  }
+
+  const legacyStopLabels = new Map<string, Coordinates>([
+    ["canakkale iskele", PRESET_LOCATIONS[4]],
+    ["assos antik liman", PRESET_LOCATIONS[5]],
+    ["troya antik kenti", PRESET_LOCATIONS[6]],
+    ["istanbul kadikoy rihtim", PRESET_LOCATIONS[7]],
+    ["sabiha gokcen havalimani", PRESET_LOCATIONS[8]],
+    ["istanbul sultanahmet", PRESET_LOCATIONS[9]],
+    ["istanbul besiktas", PRESET_LOCATIONS[10]],
+    ["kapadokya goreme", PRESET_LOCATIONS[11]],
+    ["efes antik kenti", PRESET_LOCATIONS[12]],
+  ]);
+
+  function localizeBadge(badge: Badge): Badge {
+    const known = badges.get(badge.id);
+    if (known) return { ...badge, name: known.name, description: known.description };
+    if (!badge.id.startsWith("place:")) return badge;
+    const stop = legacyStopLabels.get(normalizeSearchText(badge.name));
+    const translated = badgeForDestination(stop?.label ?? badge.name);
+    return stop ? { ...translated, unlockedAt: badge.unlockedAt } : { ...badge, description: translated.description };
+  }
+
+  function localizeBadges(earned: Badge[]): Badge[] {
+    return [...new Map(earned.map(localizeBadge).map((badge) => [badge.id, badge])).values()];
+  }
+
+  function localizeListing(listing: Listing): Listing {
+    const { driverProfile, passengerProfile } = listing;
+    return {
+      ...listing,
+      origin: localizeStop(listing.origin),
+      destination: localizeStop(listing.destination),
+      notes: notes.get(listing.id) ?? listing.notes,
+      driverProfile: driverProfile && { ...driverProfile, name: profiles.get(driverProfile.id) ?? driverProfile.name },
+      passengerProfile: passengerProfile && { ...passengerProfile, name: profiles.get(passengerProfile.id) ?? passengerProfile.name },
+    };
+  }
+
+  const { user, activeTrip } = stored;
+  return {
+    ...stored,
+    user: user && {
+      ...user,
+      name: user.name === "Sen" && user.avatar === "SY" ? base.user.name : user.name,
+      licenseFileName: user.licenseFileName === "ehliyet-demo.pdf" ? "demo-license.pdf" : user.licenseFileName,
+      badges: user.badges ? localizeBadges(user.badges) : base.user.badges,
+    },
+    leaderboard: stored.leaderboard?.map((entry) => ({ ...entry, name: competitors.get(entry.id) ?? entry.name })),
+    listings: stored.listings?.map(localizeListing),
+    reviews: stored.reviews?.map((review) => {
+      const known = reviews.get(review.id);
+      return known ? { ...review, author: known.author, text: known.text } : review;
+    }),
+    activeTrip: activeTrip && {
+      ...activeTrip,
+      listing: localizeListing(activeTrip.listing),
+      arrivalBadge: activeTrip.arrivalBadge && localizeBadge(activeTrip.arrivalBadge),
+    },
+    completedTrips: stored.completedTrips?.map((trip) => ({
+      ...trip,
+      origin: localizeStop(trip.origin),
+      destination: localizeStop(trip.destination),
+      earnedBadges: localizeBadges(trip.earnedBadges ?? []),
+    })),
+  };
+}
+
 function mergeWithStorage(
   base: AppState,
-  stored: Partial<AppState>
+  saved: Partial<AppState>
 ): AppState {
+  const stored = localizeStoredDemo(base, saved);
   return {
     ...base,
     ...rankUser({ ...base.user, ...stored.user }, stored.leaderboard ?? base.leaderboard),

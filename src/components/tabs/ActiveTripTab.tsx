@@ -60,14 +60,14 @@ export function ActiveTripTab() {
       <div className="relative h-full">
         <EmptyState
           icon={<Navigation className="h-7 w-7" />}
-          title="Aktif yolculuk yok"
-          description="Bir sürücü ilanı rezerve ettiğinde veya bir yolcu talebini kabul ettiğinde escrow akışı burada başlar."
+          title="No active ride"
+          description="Book a driver offer or accept a passenger request to start a ride."
           action={
             <Button
               onClick={() => dispatch({ type: "SET_TAB", payload: "find" })}
             >
               <Navigation className="h-4 w-4" />
-              Yolculuk bul
+              Find a ride
             </Button>
           }
         />
@@ -120,10 +120,10 @@ export function ActiveTripTab() {
       : "#285776";
 
   const statusLabel = isFrozen
-    ? "Donduruldu"
+    ? "Frozen"
     : isReleased
-      ? "Serbest bırakıldı"
-      : "Kilitli";
+      ? "Released"
+      : "Locked";
 
   function handleGpsSlider(value: number) {
     const newDist = Math.max(0, Math.ceil(totalDistMeters) - value);
@@ -146,7 +146,7 @@ export function ActiveTripTab() {
         <div className="border-b border-border p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Aktif yolculuk</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Active ride</h1>
             </div>
             <span
               className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold"
@@ -179,7 +179,7 @@ export function ActiveTripTab() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold text-ink-500">
-                  Escrow tutarı
+                  Escrow amount
                 </div>
                 <div className="mono-num mt-1.5 text-xl font-semibold text-foreground">
                   {formatCurrency(listing.price.solAmount, "SOL")}
@@ -211,7 +211,7 @@ export function ActiveTripTab() {
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-iris">
                   <Lock className="h-3 w-3" />
-                  Kilitli kur
+                  Locked exchange rate
                 </span>
                 <span className="text-xs text-ink-500">
                   {lockedRates.lockedAt
@@ -222,7 +222,7 @@ export function ActiveTripTab() {
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <div>
                   <div className="text-xs text-ink-500">
-                    Orijinal
+                    Original
                   </div>
                   <div className="mono-num mt-0.5 text-xs font-semibold text-foreground">
                     {formatCurrency(listing.price.amount, listing.price.currency)}
@@ -252,28 +252,28 @@ export function ActiveTripTab() {
           </SpotlightCard>
 
           <details className="rounded-lg border border-border bg-surface p-4">
-            <summary className="cursor-pointer text-sm font-semibold">Ödeme dökümü</summary>
+            <summary className="cursor-pointer text-sm font-semibold">Payment breakdown</summary>
             <div className="mt-3 space-y-2">
               <EconomyRow
-                label="Toplam escrow"
+                label="Total escrow"
                 value={formatCurrency(listing.price.solAmount, "SOL")}
               />
               <EconomyRow
-                label="Platform komisyonu"
+                label="Platform commission"
                 value={`− ${formatCurrency(commission, "SOL")}`}
                 valueClassName="text-destructive"
               />
               <EconomyRow
-                label="Sürücü neti"
+                label="Driver proceeds"
                 value={formatCurrency(driverNet, "SOL")}
               />
               <Separator className="my-2 bg-muted" />
-              <EconomyRow label="Sürücü cashback" value={formatCurrency(driverCashback, "SOL")} />
-              <EconomyRow label="Yolcu cashback" value={formatCurrency(passengerCashback, "SOL")} />
+              <EconomyRow label="Driver cashback" value={formatCurrency(driverCashback, "SOL")} />
+              <EconomyRow label="Passenger cashback" value={formatCurrency(passengerCashback, "SOL")} />
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs text-ink-300">
                   <Wallet className="h-3 w-3 text-sol" />
-                  Senin cashback&apos;in
+                  Your cashback
                   <TierBadge tier={state.user.tier} />
                 </span>
                 <span className="mono-num text-xs font-semibold text-sol">
@@ -286,7 +286,7 @@ export function ActiveTripTab() {
           <div className="rounded-lg border border-border bg-surface/70 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-ink-500">
-                Rota
+                Route
               </span>
               <span className="flex items-center gap-1 text-xs text-ink-500">
                 <Clock className="h-3 w-3" />
@@ -315,7 +315,7 @@ export function ActiveTripTab() {
 
             <div className="mt-4">
               <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="text-ink-400">İlerleme</span>
+                <span className="text-ink-400">Progress</span>
                 <span className="mono-num font-semibold text-foreground">
                   {progressPct.toFixed(0)}%
                 </span>
@@ -328,7 +328,7 @@ export function ActiveTripTab() {
                     dist <= 100 ? "font-semibold text-sol" : "text-ink-500"
                   )}
                 >
-                  Hedefe {formatDistance(dist / 1000)}
+                  {formatDistance(dist / 1000)} remaining
                 </span>
                 <span className="flex items-center gap-1 text-ink-500">
                   <Timer className="h-3 w-3" />
@@ -343,7 +343,7 @@ export function ActiveTripTab() {
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-sol">
                   <Gauge className="h-3 w-3" />
-                  GPS geofence simülatörü
+                  GPS geofence simulator
                 </span>
                 <Badge variant="outline" className="text-ink-300">≤ 100 m</Badge>
               </div>
@@ -355,12 +355,12 @@ export function ActiveTripTab() {
                   value={[Math.round(Math.max(0, totalDistMeters - dist))]}
                   disabled={isReleased}
                   onValueChange={([value]) => handleGpsSlider(value)}
-                  aria-label="GPS mesafe simülatörü"
+                  aria-label="GPS distance simulator"
                 />
                 <div className="mt-2 flex items-center justify-between text-xs text-ink-500">
-                  <span>Başlangıç</span>
+                  <span>Pickup</span>
                   <span className="mono-num">{formatDistance(dist / 1000)}</span>
-                  <span>Varış</span>
+                  <span>Destination</span>
                 </div>
               </div>
 
@@ -371,13 +371,13 @@ export function ActiveTripTab() {
                   onClick={handleArrive}
                 >
                   <Zap className="h-3.5 w-3.5" />
-                  Hedefe ulaştır (50 m)
+                  Simulate arrival (50 m)
                 </Button>
               ) : (
                 <div className="mt-3 rounded-lg border border-sol/25 bg-sol/[0.06] p-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-sol">
                     <CheckCircle2 className="h-4 w-4" />
-                    Simüle edilen varış doğrulandı
+                    Simulated arrival confirmed
                   </div>
                   {trip.arrivalBadge && <p className="mt-1 text-sm text-ink-300">{trip.arrivalBadge.name}</p>}
                   <Button
@@ -387,7 +387,7 @@ export function ActiveTripTab() {
                     onClick={handleOpenRating}
                   >
                     <SparklesIcon />
-                    Karşı tarafı değerlendir
+                    Rate the other participant
                   </Button>
                 </div>
               )}
@@ -403,19 +403,19 @@ export function ActiveTripTab() {
                 onClick={() => dispatch({ type: "ACTIVATE_SOS" })}
               >
                 <ShieldAlert className="h-4 w-4" />
-                SOS · Acil durum
+                SOS · Emergency
               </Button>
             </div>
           ) : isFrozen ? (
             <Button variant="danger" onClick={() => dispatch({ type: "ACTIVATE_SOS" })}>
-              <ShieldAlert className="h-4 w-4" /> Güvenlik kartını aç
+              <ShieldAlert className="h-4 w-4" /> Open safety card
             </Button>
           ) : null}
 
           {otherParty && (
             <div className="rounded-lg border border-border bg-surface/70 p-4">
               <div className="text-xs font-semibold text-ink-500">
-                Karşı taraf
+                Other participant
               </div>
               <div className="mt-2.5 flex items-center gap-2.5">
                 <Avatar
@@ -498,7 +498,7 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
     return (
       <div className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs text-ink-500">
         <Info className="h-3 w-3" />
-        Escrow işlem kaydı yok.
+        No escrow transaction recorded.
       </div>
     );
   }
@@ -507,9 +507,9 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
     if (!proof) return;
     try {
       await navigator.clipboard.writeText(proof.signature);
-      toast.success("İşlem imzası kopyalandı.");
+      toast.success("Transaction signature copied.");
     } catch {
-      toast.error("İşlem imzası kopyalanamadı.");
+      toast.error("Unable to copy transaction signature.");
     }
   }
 
@@ -518,7 +518,7 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
           <Wallet className="h-3 w-3 text-sol" />
-          Escrow işlemi
+          Escrow transaction
         </span>
         <span
           className={cn(
@@ -539,7 +539,7 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
           type="button"
           onClick={copySignature}
           className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-muted hover:text-foreground"
-          aria-label="İşlem imzasını kopyala"
+          aria-label="Copy transaction signature"
         >
           <Copy className="h-3 w-3" />
         </button>
@@ -548,13 +548,13 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
             target="_blank"
             rel="noreferrer"
             className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-muted hover:text-sol"
-            aria-label={proof.mode === "devnet" ? "İşlemi Solscan Devnet’te aç" : "Solscan Devnet ağını aç"}
+            aria-label={proof.mode === "devnet" ? "View transaction on Solscan Devnet" : "Open Solscan Devnet"}
           >
             <ExternalLink className="h-3 w-3" />
           </a>
       </div>
       <div className="mt-1 text-xs text-ink-400">
-        {proof.mode === "devnet" ? "Devnet kasası " + truncateAddress(proof.escrowWallet, 5) : "Yerel demo işlem kaydı"}
+        {proof.mode === "devnet" ? "Devnet vault " + truncateAddress(proof.escrowWallet, 5) : "Local demo transaction"}
       </div>
     </div>
   );

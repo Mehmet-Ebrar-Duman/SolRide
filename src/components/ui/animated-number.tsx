@@ -32,7 +32,7 @@ export function AnimatedNumber({
 
   const formatted = format
     ? format(display)
-    : new Intl.NumberFormat("tr-TR", {
+    : new Intl.NumberFormat("en-US", {
         maximumFractionDigits: 0,
       }).format(display);
 

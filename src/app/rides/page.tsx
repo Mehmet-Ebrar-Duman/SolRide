@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/AppShell";
 
 export default function TripPage() {
-  return <AppShell />;
+  return <div data-trip-workspace><AppShell /></div>;
 }

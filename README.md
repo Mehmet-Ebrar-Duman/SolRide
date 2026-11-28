@@ -1,68 +1,64 @@
-# SolRide — Solana Web3 Paylaşımlı Yolculuk
+# SolRide
 
-SolRide, sürücü ilanları ve yolcu talepleri için Türkçe bir Devnet prototipidir. İlanlar, profil, yolculuklar, puanlar ve kuponlar tarayıcıda `localStorage` üzerinden saklanır.
+SolRide is a ridesharing prototype on Solana Devnet. Drivers post offers and passengers request rides. Listings, profiles, trips, reviews, and rewards are stored in the browser.
 
-## Çalıştırma
+[Open the live demo](https://gule-gule.vercel.app/)
 
-Node.js 22, Next.js 16 ve React 19 ile:
+## Run locally
+
+Use Node.js 22 and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Açılış sayfası [localhost:3000](http://localhost:3000) adresinde, yolculuk ekranı [localhost:3000/yolculuk](http://localhost:3000/yolculuk) adresinde açılır. Yolculuk menüsü üst bardadır. Üretim derlemesini doğrulamak için:
+The landing page is at [localhost:3000](http://localhost:3000) and the ride workspace is at [localhost:3000/rides](http://localhost:3000/rides).
 
 ```bash
-npx tsc --noEmit
+npm run typecheck
+npm run lint
 npm run build
 npm run start
 ```
 
-PowerShell betik yürütmeyi engelliyorsa `npm.cmd` ve `npx.cmd` kullanın.
+If PowerShell blocks the npm script wrapper, use `npm.cmd`.
 
-## Demo akışı
+## Try the demo
 
-1. **Cüzdan → Demo Cüzdan Bağla** seçeneğiyle 4,25 SOL demo bakiyesini açın. Cüzdan menüsündeki demo airdrop bakiyeye 1 SOL ekler.
-2. **Keşfet** sekmesinde şehir, rota veya kişi arayın. Aarav Sharma'nın 2.400 INR ilanı TRY seçiliyken 985,71 TRY ve yaklaşık 0,1571 SOL gösterir.
-3. Bir sürücü ilanını seçin, **Rezerve et** düğmesine basın, kişi sayısını araç kapasitesine kadar ayarlayın ve toplam ücreti onaylayın. Sürücü rolünde yolcu talebinin kişi ve bagaj bilgilerini inceleyip talebi kabul veya reddedebilirsiniz.
-4. **Aktif Yolculuk** sekmesindeki GPS simülatöründe 100 m eşiğine ulaşın veya **Hedefe ulaştır (50 m)** seçeneğini kullanın. Demo escrow serbest kalır, varsa yeni mekân rozeti açılır ve puanlama penceresi görünür.
-5. Yalnızca karşı tarafı puanlayın. İsterseniz yorum ekleyin. Yolculuk **Geçmiş** sekmesine taşınır. Geçmiş kartından rotayı haritada açabilir, **Marka kuponları** bölümünden açılan demo kodunun QR'ını görebilirsiniz.
-6. Kilitli bir yolculukta **SOS** güvenlik kartını açar ve demo escrow'u dondurur. Konum izni verilirse kart cihazın anlık koordinatlarını gösterir. Kart tek tıkla kopyalanabilir.
-7. **Araç & KYC** bölümünden aracı kaydedin veya demo KYC doğrulamasını tamamlayın. Dosyanın yalnızca adı kaydedilir. Sürücü rolünde **İlan Oluştur** üzerinden kendi rotanızı ve ücreti yayınlayın.
+1. Open **Wallet → Connect demo wallet**. It starts with 4.25 demo SOL. Use **1 SOL Demo Airdrop** from the wallet menu to add one demo SOL.
+2. Open **Explore** to search by city, route, or name and compare driver offers and passenger requests on the map. With TRY selected, Aarav Sharma's 2,400 INR listing costs approximately ₺985.71 or 0.1571 SOL.
+3. Choose a driver offer, select **Book ride**, set the passenger count within the vehicle's capacity, and confirm the total fare. Drivers can review party size and luggage when accepting or declining passenger requests.
+4. In **Active ride**, move the GPS simulator within 100 m of the destination or select **Simulate arrival (50 m)**. The demo releases escrow, unlocks any new destination badge, and opens the review form.
+5. Rate the other participant and add an optional comment. **History** shows completed rides and routes. **Brand coupons** shows unlocked demo codes and their QR codes.
+6. In a locked ride, select **SOS · Emergency** to freeze the demo escrow and open a copyable safety card. With permission, the card includes device coordinates.
+7. Open **Vehicle & Verification** to save vehicle details or complete demo verification. Only the license filename is stored. Open **Create a listing** to post a route and fare.
 
-### Ekonomi ve harita
+## Pricing, rewards, and maps
 
-- Fiyat araç başı toplam ücrettir. Sabit başlangıç kuru `1 USD = 34,50 TRY = 84 INR = 0,92 EUR = 0,0055 SOL`. Rezervasyon mevcut kur tablosunu `lockedRates` alanına kaydeder.
-- Her iki roldeki tamamlanan yolculuklar aynı profili günceller. Puan `sefer × 10 + rozet × 25 + round(puan ortalaması × 5)`. CO₂ tasarrufu `mesafeKm × 0,12` kg.
-- Platform komisyonu %15. İki tarafın cashback oranı kendi sırasına göre İlk 10 için %5, İlk 100 için %3, İlk 1000 için %1,5. Aylık demo ödülleri sırasıyla 0,1, 0,01 ve 0,001 SOL.
-- Leaflet, Esri World Light Gray Base ve Reference katmanlarını kullanır. Esri taban karosu hata verirse OpenStreetMap devreye girer. OSRM rota çizgisini, mesafeyi ve süreyi sağlar. Rota hizmeti yanıt vermezse Haversine × 1,25 tahmini ve kesik çizgi gösterilir.
-- Arayüzde shadcn/ui ve Radix bileşenleri, Framer Motion, Lucide ikonları ve JetBrains Mono kullanılır. `components.json` mevcut shadcn CLI kurulumunu tanımlar.
+- Fares are for the whole vehicle. The fixed baseline is `1 USD = 34.50 TRY = 84 INR = 0.92 EUR = 0.0055 SOL`. The reservation saves a copy of the rate table in `lockedRates`.
+- Both roles share a profile. The score is `rides × 10 + badges × 25 + round(average rating × 5)`. Estimated carbon savings are `distanceKm × 0.12` kg of CO₂.
+- The simulated platform commission is 15%. Cashback is calculated separately for each participant. The top 10 receive 5%, the top 100 receive 3%, the top 1,000 receive 1.5%, and other ranks receive 0%. Monthly demo rewards are 0.1, 0.01, and 0.001 SOL for those first three tiers.
+- Leaflet uses Esri World Light Gray Base and Reference tiles with an OpenStreetMap fallback. OSRM provides route geometry, distance, and travel time. If OSRM is unavailable, the app shows a dashed route and estimates distance at 1.25 times the Haversine distance.
+- The interface uses Next.js, React, TypeScript, shadcn/ui, Radix, Framer Motion, and Lucide. The landing page adds an original WebGL animation with static and reduced-motion fallbacks.
 
-## Phantom, Solflare ve Devnet depozitosu
+## Phantom, Solflare, and Devnet deposits
 
-Demo için ortam değişkeni gerekmez. Bir gerçek **Devnet test SOL** depozitosu denemek için denetiminizdeki Devnet kasa açık adresini `.env.local` dosyasına ekleyin:
+The demo works with no environment variables. To test an on-chain deposit with **Devnet test SOL**, set the public address of a Devnet vault you control in `.env.local`.
 
 ```dotenv
-NEXT_PUBLIC_DEVNET_ESCROW_VAULT=<kasa-acik-adresi>
+NEXT_PUBLIC_DEVNET_ESCROW_VAULT=<public-vault-address>
 NEXT_PUBLIC_SOLANA_RPC=https://api.devnet.solana.com
 ```
 
-İkinci değişken isteğe bağlıdır. Özel RPC kullanılacaksa Devnet ağına işaret etmelidir. Uygulama ödeme öncesi ağın genesis hash'ini denetler. Değişkenler açık adres içindir. Özel anahtarları depoya veya `NEXT_PUBLIC_*` değişkenlerine koymayın.
+The RPC override is optional. The app checks the network's genesis hash before requesting a transfer. Store only public configuration in `NEXT_PUBLIC_*` variables and keep private keys out of the repository.
 
-1. Phantom veya Solflare ile bağlanın, cüzdanın ağını Devnet olarak seçin.
-2. Cüzdan menüsündeki Devnet airdrop bağlantısı açık adresi kopyalar ve [resmî Solana Faucet](https://faucet.solana.com/) sayfasını açar. Devnet'i seçerek 1 SOL isteyin.
-3. Bir sürücü ilanını yolcu olarak rezerve edin. İşlem cüzdanda onaylanır ve Devnet kasasına `SystemProgram.transfer` ile gönderilir. Ağ onayı geldikten sonra aktif yolculukta Solscan Devnet bağlantısı görünür.
-4. Demo akışındaki işlem kimlikleri uygulama içinde görünür. Devnet bağlantısı zincirde doğrulanmış transferler için açılır.
+1. Connect Phantom or Solflare and switch the wallet to Devnet.
+2. Open **Devnet airdrop** from the wallet menu. It copies your public address and opens the [Solana Faucet](https://faucet.solana.com/). Select Devnet and request test SOL.
+3. Book a driver offer as a passenger. Approve the `SystemProgram.transfer` to the configured vault. The active ride displays a Solscan Devnet link after network confirmation.
 
-Bu prototipte kasa transferi zincirde gerçekleşir. Sosyal akışlar, GPS varışı, uyuşmazlık dondurma, değerlendirme ve bakiye dağıtımı yerel simülasyondur. Devnet kasasına giden test SOL'ün geri alınması kasa sahibi tarafından yapılır. Örnek yolcu taleplerinde yolcu depozitosu simüle edilir. Tarayıcı profilleri ve liderlik tablosu cihazlar arasında paylaşılmaz.
+The configured vault receives a real Devnet transfer. The vault owner handles any return of test SOL. GPS arrival, SOS holds, payouts, cashback, reviews, and passenger-request deposits are local simulations. Browser data and the demo leaderboard are specific to each device.
 
-## Vercel
+## Deploy to Vercel
 
-GitHub deposunu Vercel'e içe aktarın, **Next.js** preset'ini ve Node.js 22'yi seçin. Vercel'in varsayılan kurulum ve build ayarlarını kullanın. Devnet kasa senaryosu açıksa ilgili `NEXT_PUBLIC_*` değerlerini dağıtım ortamına ekleyip yeniden build alın. `next.config.mjs` cüzdan bağımlılıklarının isteğe bağlı Node modüllerini webpack external olarak tutar. Next.js derleme komutu bu ayarı uygulamak için Webpack kullanır. Leaflet istemcide dinamik yüklenir.
-
-```bash
-git add .
-git commit -m "v2"
-git push
-```
+Import the GitHub repository using the Next.js preset and Node.js 22. Add the public Devnet variables to the deployment environment if needed and redeploy. The build uses Webpack to handle optional Solana wallet dependencies. Leaflet is loaded on the client.

@@ -26,10 +26,10 @@ import type { Vehicle } from "@/types";
 import { cn } from "@/lib/cn";
 
 const FUEL_OPTIONS: { value: NonNullable<Vehicle["fuel"]>; label: string }[] = [
-  { value: "electric", label: "Elektrik" },
-  { value: "hybrid", label: "Hibrit" },
-  { value: "petrol", label: "Benzin" },
-  { value: "diesel", label: "Dizel" },
+  { value: "electric", label: "Electric" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "petrol", label: "Gasoline" },
+  { value: "diesel", label: "Diesel" },
 ];
 
 export function KycTab() {
@@ -60,17 +60,17 @@ export function KycTab() {
     const file = event.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Dosya 5 MB'dan küçük olmalı.");
+      toast.error("The file must be smaller than 5 MB.");
       return;
     }
     setLicenseFileName(file.name);
     setLicenseUploaded(true);
-    toast.success("Ehliyet dosyası yüklendi (demo).");
+    toast.success("License file uploaded for the demo.");
   }
 
   function handleSave() {
     if (!hasVehicle) {
-      toast.error("Araç bilgilerini tamamla: marka, model ve plaka.");
+      toast.error("Enter the vehicle make, model, and license plate.");
       return;
     }
     const vehicle: Vehicle = {
@@ -92,12 +92,12 @@ export function KycTab() {
         licenseFileName: licenseFileName || undefined,
       },
     });
-    toast.success("Araç ve profil bilgileri kaydedildi.");
+    toast.success("Vehicle and profile details saved.");
   }
 
   function handleVerifyKyc() {
     if (!hasVehicle) {
-      toast.error("KYC için önce araç bilgilerini doldur.");
+      toast.error("Enter your vehicle details before verifying.");
       return;
     }
     dispatch({
@@ -107,7 +107,7 @@ export function KycTab() {
         avatar: initialsOf(name.trim() || user.name),
         kycVerified: true,
         licenseUploaded: true,
-        licenseFileName: licenseFileName || "ehliyet-demo.pdf",
+        licenseFileName: licenseFileName || "demo-license.pdf",
         vehicle: {
           brand: brand.trim(),
           model: model.trim(),
@@ -120,16 +120,16 @@ export function KycTab() {
       },
     });
     setLicenseUploaded(true);
-    if (!licenseFileName) setLicenseFileName("ehliyet-demo.pdf");
-    toast.success("KYC doğrulandı. Sürücü rozetin aktif.");
+    if (!licenseFileName) setLicenseFileName("demo-license.pdf");
+    toast.success("Verification complete. Your driver badge is active.");
   }
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Profil ve araç</h1>
-          <span className="text-sm text-ink-400">{user.kycVerified ? "KYC doğrulandı" : "KYC bekliyor"}</span>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Profile and vehicle</h1>
+          <span className="text-sm text-ink-400">{user.kycVerified ? "Verified" : "Verification pending"}</span>
         </div>
         <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_360px]">
           {/* ─── Form ───────────────────────────────────────────────────── */}
@@ -141,17 +141,17 @@ export function KycTab() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-foreground">
-                    Kişisel bilgiler
+                    Personal details
                   </h2>
                 </div>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field label="Görünen ad">
+                <Field label="Display name">
                   <input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder="Ad Soyad"
+                    placeholder="Full name"
                     className="h-10 w-full rounded-lg border border-border bg-obsidian/60 px-3 text-sm text-foreground outline-none transition-colors placeholder:text-ink-500 focus:border-sol/30"
                   />
                 </Field>
@@ -165,17 +165,17 @@ export function KycTab() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-foreground">
-                    Araç bilgileri
+                    Vehicle details
                   </h2>
                 </div>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field label="Marka">
+                <Field label="Make">
                   <input
                     value={brand}
                     onChange={(event) => setBrand(event.target.value)}
-                    placeholder="Örn. Tesla"
+                    placeholder="e.g. Tesla"
                     className="h-10 w-full rounded-lg border border-border bg-obsidian/60 px-3 text-sm text-foreground outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
                   />
                 </Field>
@@ -183,11 +183,11 @@ export function KycTab() {
                   <input
                     value={model}
                     onChange={(event) => setModel(event.target.value)}
-                    placeholder="Örn. Model 3"
+                    placeholder="e.g. Model 3"
                     className="h-10 w-full rounded-lg border border-border bg-obsidian/60 px-3 text-sm text-foreground outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
                   />
                 </Field>
-                <Field label="Plaka">
+                <Field label="License plate">
                   <input
                     value={plate}
                     onChange={(event) => setPlate(event.target.value)}
@@ -195,7 +195,7 @@ export function KycTab() {
                     className="mono-num h-10 w-full rounded-lg border border-border bg-obsidian/60 px-3 text-sm uppercase text-foreground outline-none transition-colors placeholder:text-ink-500 focus:border-iris/30"
                   />
                 </Field>
-                <Field label="Renk">
+                <Field label="Color">
                   <div className="relative">
                     <Palette className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
                     <input
@@ -206,7 +206,7 @@ export function KycTab() {
                     />
                   </div>
                 </Field>
-                <Field label="Koltuk kapasitesi">
+                <Field label="Seat capacity">
                   <div className="relative">
                     <Users className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
                     <select
@@ -218,13 +218,13 @@ export function KycTab() {
                     >
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((value) => (
                         <option key={value} value={value}>
-                          {value} koltuk
+                          {value} seats
                         </option>
                       ))}
                     </select>
                   </div>
                 </Field>
-                <Field label="Model yılı">
+                <Field label="Model year">
                   <div className="relative">
                     <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
                     <input
@@ -242,7 +242,7 @@ export function KycTab() {
               </div>
 
               <div className="mt-3">
-                <Field label="Yakıt tipi">
+                <Field label="Fuel type">
                   <div className="grid grid-cols-4 gap-1.5">
                     {FUEL_OPTIONS.map((option) => {
                       const active = fuel === option.value;
@@ -279,7 +279,7 @@ export function KycTab() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-foreground">
-                    Ehliyet & KYC
+                    License & verification
                   </h2>
                 </div>
               </div>
@@ -299,20 +299,20 @@ export function KycTab() {
                     <>
                       <CheckCircle2 className="h-5 w-5 text-sol" />
                       <span className="text-sm font-semibold text-sol">
-                        Ehliyet yüklendi
+                        License uploaded
                       </span>
                       <span className="max-w-[180px] truncate text-sm text-ink-500">
-                        {licenseFileName || "ehliyet-demo.pdf"}
+                        {licenseFileName || "demo-license.pdf"}
                       </span>
                     </>
                   ) : (
                     <>
                       <Upload className="h-5 w-5 text-ink-400" />
                       <span className="text-sm font-semibold text-ink-200">
-                        Ehliyet yükle
+                        Upload license
                       </span>
                       <span className="text-sm text-ink-500">
-                        PDF / JPG · maks. 5 MB
+                        PDF / JPG · max. 5 MB
                       </span>
                     </>
                   )}
@@ -327,15 +327,15 @@ export function KycTab() {
 
                 <div className="rounded-lg border border-border bg-muted p-3">
                   <div className="text-sm font-medium text-ink-500">
-                    Doğrulama durumu
+                    Verification status
                   </div>
                   <div className="mt-2 space-y-1.5">
                     <CheckRow
-                      label="Ehliyet"
+                      label="Driver license"
                       done={licenseUploaded}
                     />
                     <CheckRow
-                      label="Araç bilgisi"
+                      label="Vehicle details"
                       done={hasVehicle}
                     />
                     <CheckRow label="KYC" done={user.kycVerified} />
@@ -350,7 +350,7 @@ export function KycTab() {
                   onClick={handleSave}
                 >
                   <Save className="h-4 w-4" />
-                  Bilgileri kaydet
+                  Save details
                 </Button>
                 <Button
                   className="flex-1"
@@ -359,10 +359,10 @@ export function KycTab() {
                   disabled={user.kycVerified && licenseUploaded}
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  {user.kycVerified ? "KYC doğrulandı" : "KYC'yi doğrula"}
+                  {user.kycVerified ? "Verified" : "Verify profile"}
                 </Button>
               </div>
-              <p className="mt-3 text-sm text-ink-400">Demo doğrulaması. Yalnızca dosya adı ve doğrulama durumu kaydedilir.</p>
+              <p className="mt-3 text-sm text-ink-400">Demo verification stores the filename and verification status.</p>
             </SpotlightCard>
           </div>
 
@@ -398,12 +398,12 @@ function CheckRow({ label, done }: { label: string; done: boolean }) {
       {done ? (
         <span className="flex items-center gap-1 font-semibold text-sol">
           <Check className="h-3 w-3" />
-          Tamam
+          Complete
         </span>
       ) : (
         <span className="flex items-center gap-1 text-ink-500">
           <span className="h-1.5 w-1.5 rounded-full bg-ink-500" />
-          Eksik
+          Missing
         </span>
       )}
     </div>

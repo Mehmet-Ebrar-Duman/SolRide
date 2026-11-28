@@ -4,7 +4,7 @@ import { SolanaProvider } from "@/components/wallet/SolanaProvider";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-export const metadata: Metadata = { title: "Yolculuklar | SolRide" };
+export const metadata: Metadata = { title: "Rides | SolRide" };
 
 export default function TripLayout({ children }: { children: React.ReactNode }) {
   return (

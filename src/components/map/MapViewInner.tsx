@@ -179,11 +179,11 @@ export function MapViewInner({
       )}
 
       {origin && (
-        <Marker position={[origin.lat, origin.lng]} icon={originIcon} alt={"Başlangıç " + origin.label}>
+        <Marker position={[origin.lat, origin.lng]} icon={originIcon} alt={"Pickup " + origin.label}>
           <Popup>
             <div className="space-y-1">
               <div className="text-xs font-semibold text-sol">
-                Başlangıç
+                Pickup
               </div>
               <div className="text-xs font-semibold text-foreground">
                 {origin.label}
@@ -197,12 +197,12 @@ export function MapViewInner({
         <Marker
           position={[destination.lat, destination.lng]}
           icon={destinationIcon}
-          alt={"Varış " + destination.label}
+          alt={"Destination " + destination.label}
         >
           <Popup>
             <div className="space-y-1">
               <div className="text-xs font-semibold text-iris">
-                Varış
+                Destination
               </div>
               <div className="text-xs font-semibold text-foreground">
                 {destination.label}

@@ -11,7 +11,7 @@ import { SosModal } from "@/components/modals/SosModal";
 
 export function AppShell() {
   const { hydrated, reserveModalListingId, sosModalActive, activeTrip } = useAppState();
-  if (!hydrated) return <div className="grid h-[100dvh] place-items-center bg-surface text-sm text-ink-400" role="status">SolRide yükleniyor</div>;
+  if (!hydrated) return <div className="grid h-[100dvh] place-items-center bg-surface text-sm text-ink-400" role="status">Loading SolRide</div>;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -20,7 +20,7 @@ export function AppShell() {
 
         <motion.main initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 min-h-0 min-w-0 flex-1 overflow-hidden" aria-label="Yolculuk çalışma alanı">
+          className="relative z-10 min-h-0 min-w-0 flex-1 overflow-hidden" aria-label="Ride workspace">
           <TabContent />
         </motion.main>
 

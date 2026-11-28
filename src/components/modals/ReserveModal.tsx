@@ -113,7 +113,7 @@ export function ReserveModal() {
     if (!listing || submittingRef.current) return;
     dispatch({ type: "REJECT_REQUEST", payload: listing.id });
     dispatch({ type: "SET_RESERVE_MODAL", payload: null });
-    toast.success("Yolcu talebi reddedildi ve listeden kaldırıldı.");
+    toast.success("Passenger request declined and removed.");
   }
 
   async function handleConfirm() {
@@ -126,13 +126,13 @@ export function ReserveModal() {
 
     try {
       if (actualDeposit) {
-        if (!vaultConfigured) throw new Error("Devnet kasa adresi yapılandırılmalı.");
+        if (!vaultConfigured) throw new Error("A Devnet vault address is required.");
         const payer = actualDeposit.toBase58();
-        if (payer === ESCROW_VAULT) throw new Error("Kasa ve ödeme cüzdanı farklı olmalı.");
+        if (payer === ESCROW_VAULT) throw new Error("Use a payment wallet that differs from the vault wallet.");
         const pendingKey = "solride_devnet_pending:" + payer + ":" + listing.id;
         const saved = localStorage.getItem(pendingKey);
         let pending: { signature: string; blockhash: string; lastValidBlockHeight: number } | null = saved ? JSON.parse(saved) : null;
-        if (await connection.getGenesisHash() !== DEVNET_GENESIS_HASH) throw new Error("Seçili RPC Solana Devnet ağına bağlı değil.");
+        if (await connection.getGenesisHash() !== DEVNET_GENESIS_HASH) throw new Error("The selected RPC is connected to a different Solana network. Select Devnet.");
         if (!pending) {
           const block = await connection.getLatestBlockhash("confirmed");
           const transaction = new Transaction({ ...block, feePayer: actualDeposit }).add(
@@ -159,7 +159,7 @@ export function ReserveModal() {
         }
         if (result.value.err) {
           localStorage.removeItem(pendingKey);
-          throw new Error("Devnet transferi başarısız oldu.");
+          throw new Error("The Devnet transfer failed.");
         }
         proof = { signature: pending.signature, mode: "devnet", wallet: payer, escrowWallet: ESCROW_VAULT, lockedAt };
       } else {
@@ -167,9 +167,9 @@ export function ReserveModal() {
       }
 
       dispatch({ type: "RESERVE_LISTING", payload: { listingId: listing.id, passengerCount, escrowProof: proof, lockedRates } });
-      toast.success(proof.mode === "devnet" ? "Devnet kasa transferi onaylandı." : "Demo escrow kilidi oluşturuldu.");
+      toast.success(proof.mode === "devnet" ? "Devnet vault transfer confirmed." : "Demo escrow locked.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Devnet transferi doğrulanamadı.");
+      toast.error(error instanceof Error ? error.message : "Unable to confirm the Devnet transfer.");
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -181,7 +181,7 @@ export function ReserveModal() {
       open
       onClose={close}
       hideClose={submitting}
-      ariaLabel="Escrow ile rezervasyon"
+      ariaLabel="Reserve with escrow"
       className="max-w-lg"
     >
       <div className="border-b border-border p-5">
@@ -195,7 +195,7 @@ export function ReserveModal() {
               Solana escrow
             </div>
             <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-foreground">
-              {isDriverOffer ? "Rezervasyonu kilitle" : "Yolcu talebini kabul et"}
+              {isDriverOffer ? "Confirm reservation" : "Accept passenger request"}
             </h2>
           </div>
         </div>
@@ -205,7 +205,7 @@ export function ReserveModal() {
         <div className="rounded-lg border border-border bg-muted p-3.5">
           <div className="flex items-center gap-2.5">
             <Avatar
-              name={profile?.name ?? "Bilinmeyen"}
+              name={profile?.name ?? "Unknown"}
               initials={profile?.avatar}
               size="md"
               verified={profile?.kycVerified}
@@ -213,7 +213,7 @@ export function ReserveModal() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="truncate text-sm font-semibold text-foreground">
-                  {profile?.name ?? "Bilinmeyen"}
+                  {profile?.name ?? "Unknown"}
                 </span>
                 <TierBadge tier={tier} />
               </div>
@@ -223,7 +223,7 @@ export function ReserveModal() {
                   {profile?.rating.toFixed(1)}
                 </span>
                 <span>·</span>
-                <span>{profile?.totalTrips} sefer</span>
+                <span>{profile?.totalTrips} trips</span>
                 {profile?.vehicle && (
                   <>
                     <span>·</span>
@@ -277,10 +277,10 @@ export function ReserveModal() {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-400">
                 <Users className="h-3 w-3" />
-                Yolcu sayısı
+                Passengers
               </span>
               <span className="text-xs text-ink-500">
-                {listing.maxPassengers} koltuk kapasitesi
+                {listing.maxPassengers} seats available
               </span>
             </div>
             <div className="mt-2.5 flex items-center gap-2">
@@ -291,7 +291,7 @@ export function ReserveModal() {
                 }
                 disabled={passengerCount <= 1}
                 className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted text-ink-300 transition-colors hover:text-foreground disabled:opacity-30"
-                aria-label="Yolcu sayısını azalt"
+                aria-label="Remove a passenger"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -307,13 +307,13 @@ export function ReserveModal() {
                 }
                 disabled={passengerCount >= listing.maxPassengers}
                 className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted text-ink-300 transition-colors hover:text-foreground disabled:opacity-30"
-                aria-label="Yolcu sayısını artır"
+                aria-label="Add a passenger"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink-500">
-              Ücret araç başınadır.
+              The fare covers the vehicle.
             </p>
           </div>
         ) : (
@@ -321,20 +321,20 @@ export function ReserveModal() {
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-ink-400">
                 <Users className="h-3 w-3" />
-                Yolcu detayı
+                Passenger details
               </span>
               <span className="mono-num text-foreground">
-                {listing.currentPassengers ?? listing.maxPassengers} yolcu
+                {listing.currentPassengers ?? listing.maxPassengers} passengers
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-xs text-ink-300">
                 <Briefcase className="h-3 w-3" />
-                {listing.luggageCount ?? 0} bavul
+                {listing.luggageCount ?? 0} bags
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-xs text-ink-300">
                 <CarFront className="h-3 w-3" />
-                {listing.maxPassengers} kişilik talep
+                {listing.maxPassengers} passengers requested
               </span>
             </div>
           </div>
@@ -343,21 +343,21 @@ export function ReserveModal() {
         <div className="rounded-lg border border-iris/20 bg-iris/[0.045] p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-iris">
-              Toplam escrow
+              Total escrow
             </span>
             <span className="flex items-center gap-1 text-xs text-ink-500">
               <Lock className="h-2.5 w-2.5" />
-              Kur kilitlenir
+              Rate locks at booking
             </span>
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2">
             <div>
               <div className="text-xs text-ink-500">
-                Yerel
+                Local currency
               </div>
               <div className="mono-num mt-0.5 text-sm font-semibold text-sol">
                 {CURRENCY_SYMBOLS[state.selectedCurrency]}
-                {localAmount.toLocaleString("tr-TR", {
+                {localAmount.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
@@ -382,7 +382,7 @@ export function ReserveModal() {
           </div>
           {listing.price.currency !== state.selectedCurrency && (
             <div className="mt-2 border-t border-border pt-2 text-xs text-ink-500">
-              Orijinal fiyat:{" "}
+              Original fare:{" "}
               {formatCurrency(listing.price.amount, listing.price.currency)} ·{" "}
               {listing.price.currency}
             </div>
@@ -394,7 +394,7 @@ export function ReserveModal() {
             <div className="rounded-lg border border-border bg-muted p-2.5">
               <div className="flex items-center gap-1 text-xs font-semibold text-ink-500">
                 <Zap className="h-2.5 w-2.5 text-sol" />
-                %15 komisyon
+                15% commission
               </div>
               <div className="mono-num mt-1 text-xs font-semibold text-ink-200">
                 {formatCurrency(economics.commission, "SOL")}
@@ -403,7 +403,7 @@ export function ReserveModal() {
             <div className="rounded-lg border border-border bg-muted p-2.5">
               <div className="flex items-center gap-1 text-xs font-semibold text-ink-500">
                 <Sparkles className="h-2.5 w-2.5 text-gold" />
-                Senin cashback&apos;in
+                Your cashback
               </div>
               <div className="mono-num mt-1 text-xs font-semibold text-sol">
                 + {formatCurrency(economics.userCashback, "SOL")}
@@ -417,19 +417,19 @@ export function ReserveModal() {
           <p className="text-xs leading-relaxed text-ink-400">
             {actualDeposit
               ? vaultConfigured
-                ? "Devnet kasa adresi " + truncateAddress(ESCROW_VAULT) + ". Depozito zincirde doğrulanır. GPS, SOS ve ödeme dağıtımı uygulama senaryosunda simüle edilir."
-                : "Devnet kasa adresi yapılandırılmalı. Demo akışı için demo cüzdanı bağlayabilirsin."
+                ? "Devnet vault address " + truncateAddress(ESCROW_VAULT) + ". The deposit is verified on-chain. This demo simulates GPS arrival, SOS, and payouts."
+                : "Connect a demo wallet to try the flow. Devnet transfers require a configured vault address."
               : walletReady
-                ? isDriverOffer ? "Ödeme demo bakiyenden ayrılır." : "Örnek yolcunun demo depozitosu kullanılır."
-                : "Devam etmek için cüzdan seç."}
-            {!hasFunds && " Demo bakiyen yetersiz. Cüzdan menüsünden 1 SOL airdrop alabilirsin."}
+                ? isDriverOffer ? "The app holds the fare from your demo balance." : "The passenger uses a simulated deposit."
+                : "Choose a wallet to continue."}
+            {!hasFunds && " Insufficient demo balance. Request a 1 SOL airdrop from the wallet menu."}
           </p>
         </div>
 
         {hasActiveTrip && (
           <div className="flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/[0.06] p-2.5 text-xs text-destructive">
             <Info className="h-3.5 w-3.5" />
-            Aktif bir yolculuğun var. Yeni rezervasyon için önce onu tamamla.
+            Complete your active ride before booking another.
           </div>
         )}
 
@@ -441,7 +441,7 @@ export function ReserveModal() {
             onClick={close}
             disabled={submitting}
           >
-            İptal
+            Cancel
           </Button>
           <Button
             size="lg"
@@ -462,7 +462,7 @@ export function ReserveModal() {
             ) : (
               <SolanaMark className="h-4 w-4" />
             )}
-            {walletReady ? isDriverOffer ? "Escrow'u kilitle" : "Kabul et" : "Cüzdan seç"}
+            {walletReady ? isDriverOffer ? "Lock escrow" : "Accept" : "Choose wallet"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
@@ -474,14 +474,14 @@ export function ReserveModal() {
             disabled={submitting}
             className="w-full rounded-lg py-1.5 text-xs font-medium text-ink-500 transition-colors hover:text-destructive"
           >
-            Talebi reddet ve listeden kaldır
+            Decline and remove request
           </button>
         )}
 
         <div className="flex items-center justify-center gap-3 text-xs text-ink-500">
           <span className="flex items-center gap-1">
             <BadgeCheck className="h-3 w-3 text-sol" />
-            {actualDeposit ? "Devnet depozitosu" : "Demo escrow"}
+            {actualDeposit ? "Devnet deposit" : "Demo escrow"}
           </span>
           <span className="h-2.5 w-px bg-muted" />
           <span className="flex items-center gap-1">
@@ -491,7 +491,7 @@ export function ReserveModal() {
           <span className="h-2.5 w-px bg-muted" />
           <span className="flex items-center gap-1">
             <Clock className="h-3 w-3 text-iris" />
-            Anında release
+            Simulated release
           </span>
         </div>
       </div>

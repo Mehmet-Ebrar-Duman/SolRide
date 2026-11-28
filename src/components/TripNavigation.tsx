@@ -7,19 +7,19 @@ import { cn } from "@/lib/cn";
 import type { SidebarTab } from "@/types";
 
 const tabs = [
-  { id: "find", label: "Yolculuk Bul", short: "Keşfet", icon: Compass },
-  { id: "create", label: "İlan Oluştur", short: "Oluştur", icon: Plus },
-  { id: "active", label: "Aktif Yolculuk", short: "Aktif", icon: Navigation },
-  { id: "history", label: "Geçmiş & Rozetler", short: "Geçmiş", icon: History },
-  { id: "leaderboard", label: "Liderlik", short: "Liderlik", icon: Trophy },
-  { id: "kyc", label: "Araç & KYC", short: "Profil", icon: ShieldCheck },
+  { id: "find", label: "Find a ride", short: "Explore", icon: Compass },
+  { id: "create", label: "Create a listing", short: "Create", icon: Plus },
+  { id: "active", label: "Active ride", short: "Active", icon: Navigation },
+  { id: "history", label: "History & Badges", short: "History", icon: History },
+  { id: "leaderboard", label: "Leaderboard", short: "Leaderboard", icon: Trophy },
+  { id: "kyc", label: "Vehicle & Verification", short: "Profile", icon: ShieldCheck },
 ] satisfies { id: SidebarTab; label: string; short: string; icon: typeof Compass }[];
 
 export function TripNavigation() {
   const { state, dispatch } = useApp();
 
   return (
-    <nav aria-label="Yolculuk menüsü" className="col-span-full row-start-2 mb-2 flex w-full justify-center lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mb-0">
+    <nav aria-label="Ride navigation" className="col-span-full row-start-2 mb-2 flex w-full justify-center lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mb-0">
       <div className="flex max-w-full gap-1 rounded-lg border border-border bg-muted px-1 py-1">
         {tabs.map(({ id, label, short, icon: Icon }) => {
           const active = state.activeSidebarTab === id;

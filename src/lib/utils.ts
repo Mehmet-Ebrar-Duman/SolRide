@@ -35,8 +35,8 @@ export const CURRENCY_SYMBOLS: Record<Currency, string> = {
 
 export const CURRENCY_NAMES: Record<Currency, string> = {
   USD: "US Dollar",
-  TRY: "Türk Lirası",
-  INR: "Hindistan Rupisi",
+  TRY: "Turkish lira",
+  INR: "Indian rupee",
   EUR: "Euro",
   SOL: "Solana",
 };
@@ -60,7 +60,7 @@ export function formatCurrency(
   rates: ExchangeRates = BASE_RATES
 ): string {
   const digits = currency === "SOL" ? 4 : 2;
-  const formatted = new Intl.NumberFormat("tr-TR", {
+  const formatted = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(Number.isFinite(amount) ? amount : 0);
@@ -82,14 +82,14 @@ export function formatPrice(
 }
 
 export function formatNumber(value: number, digits = 0): string {
-  return new Intl.NumberFormat("tr-TR", {
+  return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(Number.isFinite(value) ? value : 0);
 }
 
 export function formatCompact(value: number): string {
-  return new Intl.NumberFormat("tr-TR", {
+  return new Intl.NumberFormat("en-US", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(Number.isFinite(value) ? value : 0);
@@ -101,14 +101,15 @@ export function formatDistance(km: number): string {
 }
 
 export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  if (h <= 0) return `${m} dk`;
-  return `${h} sa ${m.toString().padStart(2, "0")} dk`;
+  const rounded = Math.round(minutes);
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  if (h <= 0) return `${m} min`;
+  return `${h} hr ${m.toString().padStart(2, "0")} min`;
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("tr-TR", {
+  return new Date(iso).toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -117,12 +118,12 @@ export function formatTime(iso: string): string {
 export function formatDateShort(iso: string): string {
   const d = new Date(iso);
   const today = new Date();
-  if (d.toDateString() === today.toDateString()) return "Bugün";
-  return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+  if (d.toDateString() === today.toDateString()) return "Today";
+  return d.toLocaleDateString("en-US", { day: "2-digit", month: "short" });
 }
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("tr-TR", {
+  return new Date(iso).toLocaleString("en-US", {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -131,7 +132,7 @@ export function formatDateTime(iso: string): string {
 }
 
 export function formatDateLong(iso: string): string {
-  return new Date(iso).toLocaleDateString("tr-TR", {
+  return new Date(iso).toLocaleDateString("en-US", {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -153,14 +154,14 @@ export const TIER_CONFIG: Record<
   }
 > = {
   ELITE: {
-    label: "Elit",
+    label: "Elite",
     color: "#765c29",
     cashbackRate: 0.05,
     monthlyRewardSOL: 0.1,
     minRank: 1,
     maxRank: 10,
     icon: "crown",
-    description: "İlk 10 · en yüksek ödüller",
+    description: "Top 10 · highest rewards",
   },
   PRO: {
     label: "Pro",
@@ -170,27 +171,27 @@ export const TIER_CONFIG: Record<
     minRank: 11,
     maxRank: 100,
     icon: "zap",
-    description: "İlk 100 · güçlü cashback",
+    description: "Top 100 · higher cashback",
   },
   EXPLORER: {
-    label: "Kaşif",
+    label: "Explorer",
     color: "#285776",
     cashbackRate: 0.015,
     monthlyRewardSOL: 0.001,
     minRank: 101,
     maxRank: 1000,
     icon: "compass",
-    description: "İlk 1000 · keşif ödülleri",
+    description: "Top 1,000 · explorer rewards",
   },
   STANDARD: {
-    label: "Standart",
+    label: "Standard",
     color: "#A1A1AA",
     cashbackRate: 0,
     monthlyRewardSOL: 0,
     minRank: 1001,
     maxRank: Number.POSITIVE_INFINITY,
     icon: "circle",
-    description: "1000+ · temel erişim",
+    description: "Ranks 1,001 and below · standard access",
   },
 };
 
@@ -299,7 +300,7 @@ export const BADGE_LIBRARY: Record<string, Omit<Badge, "unlockedAt">> = {
     id: "taj_mahal",
     name: "Taj Mahal Explorer",
     icon: "landmark",
-    description: "Agra rotasını tamamlayarak Taj Mahal rozetini açtın.",
+    description: "You earned the Taj Mahal badge by completing the Agra route.",
     type: "location",
     accent: "amber",
   },
@@ -307,110 +308,114 @@ export const BADGE_LIBRARY: Record<string, Omit<Badge, "unlockedAt">> = {
     id: "delhi_airport",
     name: "IGI Airport",
     icon: "plane",
-    description: "New Delhi Havalimanı'nda bir yolculuk tamamladın.",
+    description: "You completed a ride to New Delhi's airport.",
     type: "location",
     accent: "sky",
   },
   assos: {
     id: "assos",
-    name: "Assos Antik Liman",
+    name: "Assos Ancient Harbor",
     icon: "anchor",
-    description: "Assos Antik Limanı'na ulaşarak Ege rotasını tamamladın.",
+    description: "You completed the Aegean route to Assos Ancient Harbor.",
     type: "location",
     accent: "emerald",
   },
   sabiha: {
     id: "sabiha",
-    name: "Sabiha Gökçen",
+    name: "Sabiha Gokcen",
     icon: "plane",
-    description: "SAW Havalimanı transferini başarıyla tamamladın.",
+    description: "You completed a transfer to Sabiha Gokcen Airport.",
     type: "location",
     accent: "violet",
   },
   troya: {
     id: "troya",
-    name: "Çanakkale Troya",
+    name: "Troy",
     icon: "castle",
-    description: "Troya Antik Kenti rotasında efsanevi bir durak açtın.",
+    description: "You completed a ride to the ancient city of Troy.",
     type: "location",
     accent: "amber",
   },
   bosphorus: {
     id: "bosphorus",
-    name: "İstanbul Boğazı",
+    name: "Bosphorus",
     icon: "waves",
-    description: "Boğaz hattında bir yolculuk tamamladın.",
+    description: "You completed a ride along the Bosphorus.",
     type: "location",
     accent: "sky",
   },
   cappadocia: {
     id: "cappadocia",
-    name: "Kapadokya",
+    name: "Cappadocia",
     icon: "mountain",
-    description: "Göreme ve Kapadokya rotasını tamamladın.",
+    description: "You completed the route to Goreme in Cappadocia.",
     type: "location",
     accent: "amber",
   },
   ephesus: {
     id: "ephesus",
-    name: "Efes Antik Kenti",
+    name: "Ancient Ephesus",
     icon: "landmark",
-    description: "Efes rotasında tarihi bir durak açtın.",
+    description: "You completed a ride to ancient Ephesus.",
     type: "location",
     accent: "violet",
   },
   first_ride: {
     id: "first_ride",
-    name: "İlk Yolculuk",
+    name: "First Ride",
     icon: "route",
-    description: "SolRide üzerindeki ilk yolculuğunu tamamladın.",
+    description: "You completed your first ride on SolRide.",
     type: "achievement",
     accent: "emerald",
   },
   eco_hero: {
     id: "eco_hero",
-    name: "Eko Kahraman",
+    name: "Eco Hero",
     icon: "leaf",
-    description: "Toplam 10 kg CO₂ tasarrufu eşiğini geçtin.",
+    description: "Your estimated CO₂ savings reached 10 kg.",
     type: "achievement",
     accent: "emerald",
   },
   five_star: {
     id: "five_star",
-    name: "Beş Yıldız",
+    name: "Five Stars",
     icon: "star",
-    description: "Karşılıklı değerlendirmede 5 yıldız aldın.",
+    description: "You received a five-star rating from the other participant.",
     type: "achievement",
     accent: "amber",
   },
   road_warrior: {
     id: "road_warrior",
-    name: "Yol Savaşçısı",
+    name: "Road Warrior",
     icon: "milestone",
-    description: "Toplam 10 yolculuk eşiğini tamamladın.",
+    description: "You completed 10 rides.",
     type: "achievement",
     accent: "violet",
   },
   elite_tier: {
     id: "elite_tier",
-    name: "Elit Üye",
+    name: "Elite Member",
     icon: "crown",
-    description: "Liderlik tablosunda ilk 10'a girdin.",
+    description: "You reached the top 10 on the leaderboard.",
     type: "tier",
     accent: "amber",
   },
   globe_trotter: {
     id: "globe_trotter",
-    name: "Kıtalar Arası",
+    name: "Across Borders",
     icon: "globe",
-    description: "Farklı ülkelerdeki rotalarda yolculuk tamamladın.",
+    description: "You completed rides in different countries.",
     type: "achievement",
     accent: "sky",
   },
 };
 
+export function normalizeSearchText(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\u0131/g, "i");
+}
+
 export function badgeForDestination(label: string): Badge {
-  const value = label.toLowerCase();
+  const value = normalizeSearchText(label);
   const now = new Date().toISOString();
   if (value.includes("agra") || value.includes("taj"))
     return { ...BADGE_LIBRARY.taj_mahal, unlockedAt: now };
@@ -420,19 +425,19 @@ export function badgeForDestination(label: string): Badge {
     return { ...BADGE_LIBRARY.assos, unlockedAt: now };
   if (value.includes("sabiha") || value.includes("saw"))
     return { ...BADGE_LIBRARY.sabiha, unlockedAt: now };
-  if (value.includes("troya") || value.includes("truva"))
+  if (value.includes("troy") || value.includes("truva"))
     return { ...BADGE_LIBRARY.troya, unlockedAt: now };
-  if (value.includes("boğaz") || value.includes("bosphorus"))
+  if (value.includes("bogaz") || value.includes("bosphorus"))
     return { ...BADGE_LIBRARY.bosphorus, unlockedAt: now };
-  if (value.includes("kapadokya") || value.includes("göreme"))
+  if (value.includes("cappadocia") || value.includes("kapadokya") || value.includes("goreme"))
     return { ...BADGE_LIBRARY.cappadocia, unlockedAt: now };
-  if (value.includes("efes") || value.includes("selçuk"))
+  if (value.includes("ephesus") || value.includes("efes") || value.includes("selcuk"))
     return { ...BADGE_LIBRARY.ephesus, unlockedAt: now };
   return {
-    id: "place:" + label.trim().toLocaleLowerCase("tr-TR"),
+    id: "place:" + label.trim().toLocaleLowerCase("en-US"),
     name: label,
     icon: "MapPin",
-    description: "Bu varış noktasındaki ilk tamamlanan yolculuğun.",
+    description: "You completed your first ride to this destination.",
     type: "location",
     accent: "violet",
     unlockedAt: now,
@@ -488,7 +493,7 @@ export const MOCK_EXTERNAL_USERS: ExternalUserProfile[] = [
   },
   {
     id: "ext_elif",
-    name: "Elif Yıldız",
+    name: "Elif Yildiz",
     avatar: "EY",
     rating: 4.9,
     totalTrips: 240,
@@ -530,15 +535,15 @@ export const PRESET_LOCATIONS: Coordinates[] = [
   { lat: 27.1751, lng: 78.0421, label: "Taj Mahal, Agra" },
   { lat: 19.0896, lng: 72.8656, label: "Mumbai CSMIA" },
   { lat: 18.5204, lng: 73.8567, label: "Pune Station" },
-  { lat: 40.1472, lng: 26.4047, label: "Çanakkale İskele" },
-  { lat: 39.4886, lng: 26.3426, label: "Assos Antik Liman" },
-  { lat: 39.9574, lng: 26.2389, label: "Troya Antik Kenti" },
-  { lat: 40.9933, lng: 29.0251, label: "İstanbul Kadıköy Rıhtım" },
-  { lat: 40.898, lng: 29.3092, label: "Sabiha Gökçen Havalimanı" },
-  { lat: 41.0082, lng: 28.9784, label: "İstanbul Sultanahmet" },
-  { lat: 41.0422, lng: 29.0094, label: "İstanbul Beşiktaş" },
-  { lat: 38.6431, lng: 34.8289, label: "Kapadokya Göreme" },
-  { lat: 37.9395, lng: 27.3417, label: "Efes Antik Kenti" },
+  { lat: 40.1472, lng: 26.4047, label: "Canakkale Ferry Pier" },
+  { lat: 39.4886, lng: 26.3426, label: "Assos Ancient Harbor" },
+  { lat: 39.9574, lng: 26.2389, label: "Ancient Troy" },
+  { lat: 40.9933, lng: 29.0251, label: "Kadikoy Ferry Pier, Istanbul" },
+  { lat: 40.898, lng: 29.3092, label: "Sabiha Gokcen Airport" },
+  { lat: 41.0082, lng: 28.9784, label: "Sultanahmet, Istanbul" },
+  { lat: 41.0422, lng: 29.0094, label: "Besiktas, Istanbul" },
+  { lat: 38.6431, lng: 34.8289, label: "Goreme, Cappadocia" },
+  { lat: 37.9395, lng: 27.3417, label: "Ancient Ephesus" },
   { lat: 48.8566, lng: 2.3522, label: "Paris, France" },
   { lat: 51.5074, lng: -0.1278, label: "London, UK" },
   { lat: 40.7128, lng: -74.006, label: "New York, USA" },
@@ -595,18 +600,18 @@ export function buildSeedListings(): Listing[] {
       departureTime: future1,
       createdAt: now.toISOString(),
       status: "OPEN",
-      notes: "Sessiz sürüş, klima ve bagaj desteği mevcut.",
+      notes: "Quiet ride with air conditioning and room for luggage.",
     },
     {
       id: "listing_002",
       type: "DRIVER_OFFER",
       driverId: "ext_zeynep",
       driverProfile: MOCK_EXTERNAL_USERS[1],
-      origin: { lat: 40.1472, lng: 26.4047, label: "Çanakkale İskele" },
+      origin: { lat: 40.1472, lng: 26.4047, label: "Canakkale Ferry Pier" },
       destination: {
         lat: 39.4886,
         lng: 26.3426,
-        label: "Assos Antik Liman",
+        label: "Assos Ancient Harbor",
       },
       distanceKm: 86,
       durationMin: 95,
@@ -621,7 +626,7 @@ export function buildSeedListings(): Listing[] {
       departureTime: future2,
       createdAt: now.toISOString(),
       status: "OPEN",
-      notes: "Ege kıyısı boyunca panoramik rota.",
+      notes: "Scenic route along the Aegean coast.",
     },
     {
       id: "listing_003",
@@ -631,12 +636,12 @@ export function buildSeedListings(): Listing[] {
       origin: {
         lat: 40.9933,
         lng: 29.0251,
-        label: "İstanbul Kadıköy Rıhtım",
+        label: "Kadikoy Ferry Pier, Istanbul",
       },
       destination: {
         lat: 40.898,
         lng: 29.3092,
-        label: "Sabiha Gökçen Havalimanı",
+        label: "Sabiha Gokcen Airport",
       },
       distanceKm: 42,
       durationMin: 55,
@@ -652,7 +657,7 @@ export function buildSeedListings(): Listing[] {
       departureTime: future3,
       createdAt: now.toISOString(),
       status: "OPEN",
-      notes: "3 yolcu + 2 bavul. Uçuş saatine yetişmek istiyoruz.",
+      notes: "Three passengers with two bags. We need to make a flight.",
     },
   ];
 }
@@ -661,7 +666,7 @@ export function buildSeedListings(): Listing[] {
 export function buildDefaultUserProfile(): UserProfile {
   return {
     id: "user_me",
-    name: "Sen",
+    name: "You",
     avatar: "SY",
     rating: 4.6,
     totalTrips: 7,
@@ -687,7 +692,7 @@ export function buildDefaultUserProfile(): UserProfile {
 // ─── Mock Leaderboard ─────────────────────────────────────────────────────────
 const HIGH_NAMES = [
   "Aarav Sharma",
-  "Elif Yıldız",
+  "Elif Yildiz",
   "Zeynep Kaya",
   "Rohan Mehta",
   "Mei Lin",
@@ -697,12 +702,12 @@ const HIGH_NAMES = [
   "Amara Okafor",
   "Noah Williams",
   "Priya Nair",
-  "Emre Şahin",
+  "Emre Sahin",
   "Elena Petrova",
   "Omar Haddad",
   "Isabella Costa",
   "Liam O'Connor",
-  "Aylin Çelik",
+  "Aylin Celik",
   "Mateo García",
   "Ananya Rao",
   "Jonas Weber",
@@ -711,42 +716,42 @@ const HIGH_NAMES = [
   "Hana Kim",
   "Diego Alvarez",
   "Freya Nielsen",
-  "Yusuf Aydın",
+  "Yusuf Aydin",
   "Clara Schmidt",
   "Arjun Kapoor",
   "Leila Hosseini",
   "Marco Bianchi",
-  "Selin Koç",
+  "Selin Koc",
   "David Chen",
   "Nour El-Sayed",
   "Erik Johansson",
   "Merve Arslan",
   "Rahul Verma",
   "Julia Novak",
-  "Kaan Öztürk",
+  "Kaan Ozturk",
   "Sara Lindqvist",
   "Aditya Joshi",
   "Lina Haddad",
 ];
 
 const LOW_NAMES = [
-  "Burak Yılmaz",
+  "Burak Yilmaz",
   "Neha Gupta",
   "Tom Baker",
   "Alina Popescu",
   "Can Demir",
   "Fatima Zahra",
   "Oliver Smith",
-  "İrem Aksoy",
+  "Irem Aksoy",
   "Vikram Singh",
   "Chloe Dubois",
-  "Hakan Yıldız",
+  "Hakan Yildiz",
   "Maya Patel",
   "Felix Wagner",
   "Deniz Kurt",
   "Sara Ahmed",
   "Leo Martin",
-  "Ece Yalçın",
+  "Ece Yalcin",
   "Ravi Kumar",
   "Nora Jensen",
 ];
@@ -825,9 +830,9 @@ export const COUPON_LIBRARY: Coupon[] = [
   {
     id: "coupon_kaffein",
     brand: "Kaffein",
-    title: "Kahve Zinciri",
-    description: "Tüm sıcak içeceklerde geçerli QR indirimi.",
-    discount: "%20",
+    title: "Coffee Shop",
+    description: "Use the QR code for a discount on any hot drink.",
+    discount: "20%",
     code: "SOLRIDE20",
     minBadges: 2,
     icon: "coffee",
@@ -836,9 +841,9 @@ export const COUPON_LIBRARY: Coupon[] = [
   {
     id: "coupon_voltway",
     brand: "Voltway",
-    title: "EV Şarj & Akaryakıt",
-    description: "Anlaşmalı istasyonlarda tek kullanımlık indirim.",
-    discount: "%10",
+    title: "EV Charging & Fuel",
+    description: "One-time discount at participating stations.",
+    discount: "10%",
     code: "VOLT10",
     minBadges: 2,
     minRank: 100,
@@ -848,9 +853,9 @@ export const COUPON_LIBRARY: Coupon[] = [
   {
     id: "coupon_skypass",
     brand: "SkyPass",
-    title: "Havalimanı Transferi",
-    description: "Bir sonraki havalimanı transferinde indirim.",
-    discount: "%15",
+    title: "Airport Transfer",
+    description: "Discount on your next airport transfer.",
+    discount: "15%",
     code: "FLY15",
     minBadges: 6,
     icon: "plane",
@@ -859,8 +864,8 @@ export const COUPON_LIBRARY: Coupon[] = [
   {
     id: "coupon_lounge",
     brand: "Anatolia Lounge",
-    title: "Elit Lounge Erişimi",
-    description: "İlk 10 kullanıcıya 2 kişilik lounge erişimi.",
+    title: "Elite Lounge Access",
+    description: "Lounge access for two for riders in the top 10.",
     discount: "2×",
     code: "LOUNGE2",
     minBadges: 8,
@@ -871,8 +876,8 @@ export const COUPON_LIBRARY: Coupon[] = [
   {
     id: "coupon_taj",
     brand: "Taj Routes",
-    title: "Rehberli Tur",
-    description: "Taj Mahal rozetini açanlara özel rehberli tur.",
+    title: "Guided Tour",
+    description: "Guided tour for riders who earn the Taj Mahal badge.",
     discount: "%25",
     code: "TAJ25",
     minBadges: 1,
@@ -882,8 +887,8 @@ export const COUPON_LIBRARY: Coupon[] = [
   {
     id: "coupon_ecogrid",
     brand: "EcoGrid",
-    title: "Karbon Kredisi",
-    description: "Eko Kahraman rozetiyle karbon kredisi bonusu.",
+    title: "Carbon Credit",
+    description: "Bonus carbon credit with the Eco Hero badge.",
     discount: "0.005 SOL",
     code: "ECO5",
     minBadges: 3,
@@ -912,7 +917,7 @@ export const MOCK_REVIEWS: Review[] = [
     avatar: "ZK",
     role: "driver",
     rating: 5,
-    text: "Rota boyunca iletişim çok netti, bagaj konusunda da yardımcı oldu. Kesinlikle tekrar.",
+    text: "Communication was clear throughout the ride, and the driver helped with my bags. I would ride with them again.",
     date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
   },
   {
@@ -921,16 +926,16 @@ export const MOCK_REVIEWS: Review[] = [
     avatar: "KD",
     role: "passenger",
     rating: 5,
-    text: "Zamanında geldi, araç temizdi. Escrow akışı sayesinde ödeme konusunda hiç tereddüt yaşamadım.",
+    text: "The driver arrived on time and the car was clean. The escrow process made payment straightforward.",
     date: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString(),
   },
   {
     id: "review_3",
-    author: "Elif Yıldız",
+    author: "Elif Yildiz",
     avatar: "EY",
     role: "driver",
     rating: 4,
-    text: "Sohbeti keyifliydi, varış noktasına birlikte net bir şekilde ulaştık.",
+    text: "Great conversation, and we reached the destination without any trouble.",
     date: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
   },
   {
@@ -939,7 +944,7 @@ export const MOCK_REVIEWS: Review[] = [
     avatar: "RM",
     role: "passenger",
     rating: 5,
-    text: "Yolculuk sonrası cashback anında yansıdı. Solana escrow gerçekten fark yaratıyor.",
+    text: "Cashback showed up right after the ride in the demo. The escrow flow was easy to follow.",
     date: new Date(Date.now() - 24 * 24 * 60 * 60 * 1000).toISOString(),
   },
 ];

@@ -26,13 +26,13 @@ export function SosModal() {
   const trip = state.activeTrip;
   const [copied, setCopied] = useState(false);
   const geolocation = typeof navigator === "undefined" ? undefined : navigator.geolocation;
-  const [location, setLocation] = useState(geolocation ? "Konum izni bekleniyor" : "Cihaz konumu kullanılamıyor");
+  const [location, setLocation] = useState(geolocation ? "Waiting for location permission" : "Device location is unavailable");
 
   useEffect(() => {
     if (!geolocation) return;
     const watch = geolocation.watchPosition(
       ({ coords }) => setLocation(coords.latitude.toFixed(6) + ", " + coords.longitude.toFixed(6)),
-      () => setLocation("Cihaz konumu alınamadı"),
+      () => setLocation("Unable to get device location"),
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
     );
     return () => geolocation.clearWatch(watch);
@@ -51,27 +51,27 @@ export function SosModal() {
     if (!trip) return "";
     const vehicle = driver?.vehicle;
     return [
-      "SolRide Güvenlik Kartı",
+      "SolRide Safety Card",
       "======================",
-      `Oluşturulma: ${new Date().toLocaleString("tr-TR")}`,
-      `Yolculuk ID: ${trip.id}`,
+      `Created: ${new Date().toLocaleString("en-US")}`,
+      `Ride ID: ${trip.id}`,
       `Escrow: FROZEN_DISPUTE`,
-      `İşlem: ${trip.escrowProof?.signature ?? "—"}`,
-      "Sürücü: " + (driver?.name ?? "—"),
-      `Karşı taraf: ${counterpart?.name ?? "Bilinmeyen"}`,
-      `Puan: ${counterpart?.rating ?? "—"}`,
-      `KYC: ${driver?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"}`,
-      `Araç: ${vehicle ? `${vehicle.brand} ${vehicle.model}` : "—"}`,
-      `Plaka: ${vehicle?.plate ?? "—"}`,
-      `Başlangıç: ${trip.listing.origin.label} (${trip.listing.origin.lat.toFixed(
+      `Transaction: ${trip.escrowProof?.signature ?? "—"}`,
+      "Driver: " + (driver?.name ?? "—"),
+      `Other participant: ${counterpart?.name ?? "Unknown"}`,
+      `Score: ${counterpart?.rating ?? "—"}`,
+      `KYC: ${driver?.kycVerified ? "Verified" : "Unverified"}`,
+      `Vehicle: ${vehicle ? `${vehicle.brand} ${vehicle.model}` : "—"}`,
+      `License plate: ${vehicle?.plate ?? "—"}`,
+      `Pickup: ${trip.listing.origin.label} (${trip.listing.origin.lat.toFixed(
         4
       )}, ${trip.listing.origin.lng.toFixed(4)})`,
-      `Varış: ${trip.listing.destination.label} (${trip.listing.destination.lat.toFixed(
+      `Destination: ${trip.listing.destination.label} (${trip.listing.destination.lat.toFixed(
         4
       )}, ${trip.listing.destination.lng.toFixed(4)})`,
-      `Mesafe: ${formatDistance(trip.listing.distanceKm)}`,
-      "Cihaz konumu: " + location,
-      "Acil çağrı: 112",
+      `Distance: ${formatDistance(trip.listing.distanceKm)}`,
+      "Device location: " + location,
+      "Emergency number: 112",
     ].join("\n");
   }, [trip, counterpart, driver, location]);
 
@@ -85,10 +85,10 @@ export function SosModal() {
     try {
       await navigator.clipboard.writeText(cardText);
       setCopied(true);
-      toast.success("Güvenlik kartı panoya kopyalandı.");
+      toast.success("Safety card copied to the clipboard.");
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      toast.error("Kart kopyalanamadı. Metni elle seçebilirsin.");
+      toast.error("Unable to copy the card. You can select and copy the text manually.");
     }
   }
 
@@ -96,7 +96,7 @@ export function SosModal() {
     <Modal
       open={state.sosModalActive}
       onClose={close}
-      ariaLabel="Acil durum güvenlik kartı"
+      ariaLabel="Emergency safety card"
       className="max-w-md"
     >
       <div className="relative overflow-hidden border-b border-red-500/20 p-5">
@@ -107,10 +107,10 @@ export function SosModal() {
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
               <Snowflake className="h-3 w-3" />
-              {trip.escrowProof?.mode === "devnet" ? "Yerel uyuşmazlık kaydı" : "Demo escrow donduruldu"}
+              {trip.escrowProof?.mode === "devnet" ? "Local dispute record" : "Demo escrow frozen"}
             </div>
             <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-foreground">
-              Acil durum güvenlik kartı
+              Emergency safety card
             </h2>
           </div>
         </div>
@@ -124,15 +124,15 @@ export function SosModal() {
             <span className="font-mono font-semibold text-destructive">
               FROZEN_DISPUTE
             </span>{" "}
-            durumuna alındı. {trip.escrowProof?.mode === "devnet" && "Devnet depozitosu kasa hesabında durur. "}Aşağıdaki kartı
-            güvenlik birimleriyle paylaşabilirsin.
+            is active. {trip.escrowProof?.mode === "devnet" && "The Devnet deposit remains in the vault. "}You can share this card
+            with emergency responders.
           </p>
         </div>
 
         <div className="rounded-lg border border-border bg-muted p-3.5">
           <div className="flex items-center gap-2.5">
             <Avatar
-              name={counterpart?.name ?? "Bilinmeyen"}
+              name={counterpart?.name ?? "Unknown"}
               initials={counterpart?.avatar}
               size="md"
               verified={counterpart?.kycVerified}
@@ -140,7 +140,7 @@ export function SosModal() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="truncate text-sm font-semibold text-foreground">
-                  {counterpart?.name ?? "Bilinmeyen"}
+                  {counterpart?.name ?? "Unknown"}
                 </span>
                 <TierBadge tier={counterpart?.tier ?? "STANDARD"} />
               </div>
@@ -150,8 +150,8 @@ export function SosModal() {
                 ) : (
                   <UserRound className="h-3 w-3 text-sol" />
                 )}
-                {trip.userRole === "passenger" ? "Sürücü" : "Yolcu"} ·{" "}
-                {counterpart?.rating.toFixed(1)} puan
+                {trip.userRole === "passenger" ? "Driver" : "Passenger"} ·{" "}
+                {counterpart?.rating.toFixed(1)} points
               </div>
             </div>
             {counterpart?.kycVerified && (
@@ -160,18 +160,18 @@ export function SosModal() {
           </div>
 
           <div className="mt-3 space-y-1.5 rounded-lg border border-border bg-obsidian/50 p-2.5">
-            <Row label="Yolculuk" value={trip.id} />
-            <Row label="Sürücü" value={driver?.name ?? "—"} />
-            <Row label="Araç" value={driver?.vehicle ? driver.vehicle.brand + " " + driver.vehicle.model : "—"} />
-            <Row label="Plaka" value={driver?.vehicle?.plate ?? "—"} />
-            <Row label="KYC" value={driver?.kycVerified ? "Doğrulandı" : "Doğrulanmadı"} highlight={driver?.kycVerified} />
-            <Row label="Canlı cihaz konumu" value={location} />
+            <Row label="Ride" value={trip.id} />
+            <Row label="Driver" value={driver?.name ?? "—"} />
+            <Row label="Vehicle" value={driver?.vehicle ? driver.vehicle.brand + " " + driver.vehicle.model : "—"} />
+            <Row label="License plate" value={driver?.vehicle?.plate ?? "—"} />
+            <Row label="KYC" value={driver?.kycVerified ? "Verified" : "Unverified"} highlight={driver?.kycVerified} />
+            <Row label="Live device location" value={location} />
             <Row
               label="Escrow tx"
               value={truncateAddress(trip.escrowProof?.signature ?? "—", 8)}
             />
             <Row
-              label="Başlangıç"
+              label="Pickup"
               value={formatDateTime(trip.startTime)}
             />
           </div>
@@ -183,7 +183,7 @@ export function SosModal() {
         </div>
 
         <a href="tel:112" className="flex items-center justify-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm font-semibold text-destructive">
-          <Phone className="h-4 w-4" /> 112 Acil çağrı
+          <Phone className="h-4 w-4" /> Call 112
         </a>
 
         <div className="flex gap-2">
@@ -193,7 +193,7 @@ export function SosModal() {
             className="flex-1"
             onClick={close}
           >
-            Kapat
+            Close
           </Button>
           <Button
             variant="danger"
@@ -202,13 +202,13 @@ export function SosModal() {
             onClick={handleCopy}
           >
             <Copy className="h-4 w-4" />
-            {copied ? "Kopyalandı" : "Güvenlik kartını kopyala"}
+            {copied ? "Copied" : "Copy safety card"}
           </Button>
         </div>
 
         <p className="text-center text-xs leading-relaxed text-ink-500">
-          Bu kart yalnızca acil durumlarda resmi birimlerle paylaşılmak üzere
-          üretilmiştir. Demo verileri cihazında saklanır.
+          Share this card with emergency responders when needed.
+          Demo data is stored on your device.
         </p>
       </div>
     </Modal>

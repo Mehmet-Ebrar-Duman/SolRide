@@ -24,10 +24,10 @@ export function Countdown({ className }: { className?: string }) {
   }, []);
 
   const items = [
-    { label: "GÜN", value: remaining?.days },
-    { label: "SAAT", value: remaining?.hours },
-    { label: "DK", value: remaining?.minutes },
-    { label: "SN", value: remaining?.seconds },
+    { label: "DAY", value: remaining?.days },
+    { label: "HR", value: remaining?.hours },
+    { label: "MIN", value: remaining?.minutes },
+    { label: "SEC", value: remaining?.seconds },
   ];
 
   return (

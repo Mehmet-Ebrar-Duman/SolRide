@@ -28,6 +28,7 @@ import {
   CURRENCY_NAMES,
   CURRENCY_SYMBOLS,
   PRESET_LOCATIONS,
+  normalizeSearchText,
   convert,
   formatCurrency,
   formatDistance,
@@ -41,12 +42,12 @@ import { cn } from "@/lib/cn";
 
 const QUICK_ROUTES: { label: string; origin: Coordinates; destination: Coordinates }[] = [
   {
-    label: "İstanbul → Sabiha",
+    label: "Istanbul → Sabiha Airport",
     origin: PRESET_LOCATIONS[9],
     destination: PRESET_LOCATIONS[8],
   },
   {
-    label: "Çanakkale → Assos",
+    label: "Canakkale → Assos",
     origin: PRESET_LOCATIONS[4],
     destination: PRESET_LOCATIONS[5],
   },
@@ -130,7 +131,7 @@ export function CreateListingTab() {
     if (!canSubmit || !origin || !destination || !routeInfo) return;
     const createdAt = new Date();
     if (new Date(departureTime).getTime() <= createdAt.getTime()) {
-      toast.error("Kalkış saati gelecekte olmalı.");
+      toast.error("Choose a departure time in the future.");
       return;
     }
 
@@ -173,7 +174,7 @@ export function CreateListingTab() {
     dispatch({ type: "ADD_LISTING", payload: newListing });
     dispatch({ type: "SET_TAB", payload: "find" });
     toast.success(
-      isDriver ? "Sürücü ilanı yayınlandı." : "Yolcu talebi yayınlandı."
+      isDriver ? "Driver offer posted." : "Passenger request posted."
     );
 
     setOrigin(null);
@@ -186,13 +187,13 @@ export function CreateListingTab() {
     <div className="flex h-full overflow-hidden">
       <section className="workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface overflow-y-auto">
         <div className="border-b border-border p-4 sm:p-5">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">İlan oluştur</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Create a listing</h1>
           <fieldset className="mt-4 flex gap-2">
-            <legend className="mb-2 text-sm font-medium">İlan türü</legend>
+            <legend className="mb-2 text-sm font-medium">Listing type</legend>
             {(["PASSENGER_REQUEST", "DRIVER_OFFER"] as const).map((type) => (
               <label key={type} className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm has-[:checked]:border-sol has-[:checked]:bg-accent">
                 <input type="radio" name="listing-type" checked={listingType === type} onChange={() => dispatch({ type: "SET_ROLE", payload: type === "DRIVER_OFFER" ? "driver" : "passenger" })} className="accent-sol" />
-                {type === "DRIVER_OFFER" ? "Sürücü ilanı" : "Yolcu talebi"}
+                {type === "DRIVER_OFFER" ? "Driver offer" : "Passenger request"}
               </label>
             ))}
           </fieldset>
@@ -216,14 +217,14 @@ export function CreateListingTab() {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-semibold text-foreground">
-                  Sürücü ilanı için araç gerekli
+                  A vehicle is required to post a driver offer
                 </div>
                 <button
                   type="button"
                   onClick={() => dispatch({ type: "SET_TAB", payload: "kyc" })}
                   className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-gold"
                 >
-                  Araç &amp; KYC&apos;ye git
+                  Go to Vehicle &amp; Verification
                   <ArrowRight className="h-3 w-3" />
                 </button>
               </div>
@@ -233,7 +234,7 @@ export function CreateListingTab() {
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-xs font-semibold text-ink-400">
-                Rota
+                Route
               </label>
               <button
                 type="button"
@@ -241,18 +242,18 @@ export function CreateListingTab() {
                 className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-ink-500 transition-colors hover:text-foreground"
               >
                 <ArrowLeftRight className="h-3 w-3" />
-                Yer değiştir
+                Swap stops
               </button>
             </div>
             <div className="space-y-2">
               <LocationCombobox
-                label="Başlangıç"
+                label="Pickup"
                 value={origin}
                 onChange={setOrigin}
                 tone="sol"
               />
               <LocationCombobox
-                label="Varış"
+                label="Destination"
                 value={destination}
                 onChange={setDestination}
                 tone="iris"
@@ -264,13 +265,13 @@ export function CreateListingTab() {
             {routeLoading ? (
               <div className="flex items-center gap-2 text-xs text-iris">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                OSRM rotası hesaplanıyor...
+                Calculating the route with OSRM…
               </div>
             ) : routeInfo ? (
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <div className="text-xs text-ink-500">
-                    Mesafe
+                    Distance
                   </div>
                   <div className="mono-num mt-1 text-sm font-semibold text-foreground">
                     {formatDistance(routeInfo.distanceKm)}
@@ -278,7 +279,7 @@ export function CreateListingTab() {
                 </div>
                 <div>
                   <div className="text-xs text-ink-500">
-                    Süre
+                    Travel time
                   </div>
                   <div className="mono-num mt-1 text-sm font-semibold text-foreground">
                     {formatDuration(routeInfo.durationMin)}
@@ -286,7 +287,7 @@ export function CreateListingTab() {
                 </div>
                 <div>
                   <div className="text-xs text-ink-500">
-                    Kaynak
+                    Source
                   </div>
                   <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-sol">
                     <Route className="h-3 w-3" />
@@ -297,20 +298,20 @@ export function CreateListingTab() {
             ) : (
               <div className="flex items-center gap-2 text-xs text-ink-500">
                 <Info className="h-3.5 w-3.5" />
-                Başlangıç ve varış seçildiğinde mesafe otomatik hesaplanır.
+                Choose a pickup and destination to calculate the distance.
               </div>
             )}
           </div>
 
           <div>
             <label className="mb-2 block text-xs font-semibold text-ink-400">
-              Zaman & kapasite
+              Time & capacity
             </label>
             <div className="space-y-3 rounded-lg border border-border bg-muted p-3">
               <div>
                 <div className="mb-1.5 flex items-center gap-1.5 text-xs text-ink-400">
                   <Clock className="h-3 w-3" />
-                  Kalkış saati
+                  Departure time
                 </div>
                 <Input
                   type="datetime-local"
@@ -325,7 +326,7 @@ export function CreateListingTab() {
                 <div>
                   <div className="mb-1.5 flex items-center gap-1.5 text-xs text-ink-400">
                     <Users className="h-3 w-3" />
-                    {isDriver ? "Koltuk kapasitesi" : "Yolcu sayısı"}
+                    {isDriver ? "Seat capacity" : "Passengers"}
                   </div>
                   <Stepper
                     value={maxPassengers}
@@ -338,7 +339,7 @@ export function CreateListingTab() {
                   <div>
                     <div className="mb-1.5 flex items-center gap-1.5 text-xs text-ink-400">
                       <Briefcase className="h-3 w-3" />
-                      Bagaj
+                      Luggage
                     </div>
                     <Stepper
                       value={luggageCount}
@@ -366,7 +367,7 @@ export function CreateListingTab() {
 
           <div>
             <label className="mb-2 block text-xs font-semibold text-ink-400">
-              Ücret · araç / yolculuk başı
+              Fare per vehicle
             </label>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -385,7 +386,7 @@ export function CreateListingTab() {
               </div>
               <div className="relative">
                 <Select value={priceCurrency} onValueChange={(value) => setPriceCurrency(value as Currency)}>
-                  <SelectTrigger aria-label="İlan para birimi" className="h-11 bg-obsidian/60"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Listing currency" className="h-11 bg-obsidian/60"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {CURRENCIES.map((currency) => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}
                   </SelectContent>
@@ -397,7 +398,7 @@ export function CreateListingTab() {
               <div className="mt-2 rounded-lg border border-sol/15 bg-sol/[0.04] p-3">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-sol">
                   <Calculator className="h-3 w-3" />
-                  Adil yakıt paylaşım aralığı
+                  Suggested fuel contribution
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <div className="mono-num text-xs text-ink-300">
@@ -412,11 +413,11 @@ export function CreateListingTab() {
                     }
                     className="rounded-md border border-sol/20 bg-sol/[0.08] px-2 py-1 text-xs font-semibold text-sol transition-colors hover:bg-sol/[0.14]"
                   >
-                    Öneriyi uygula
+                    Use suggested fare
                   </button>
                 </div>
                 <div className="mt-1 text-xs text-ink-500">
-                  Öneri: {formatCurrency(suggestedRange.suggested, priceCurrency, state.rates)} ·{" "}
+                  Suggested fare: {formatCurrency(suggestedRange.suggested, priceCurrency, state.rates)} ·{" "}
                   {CURRENCY_NAMES[priceCurrency]}
                 </div>
               </div>
@@ -460,7 +461,7 @@ export function CreateListingTab() {
             className="w-full"
           >
             <Plus className="h-4 w-4" />
-            {isDriver ? "Sürücü ilanını yayınla" : "Yolcu talebini yayınla"}
+            {isDriver ? "Post driver offer" : "Post passenger request"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
@@ -501,7 +502,7 @@ function Stepper({
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
         className="grid h-7 w-7 place-items-center rounded-md text-ink-400 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
-        aria-label="Azalt"
+        aria-label="Decrease"
       >
         <Minus className="h-3.5 w-3.5" />
       </button>
@@ -511,7 +512,7 @@ function Stepper({
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
         className="grid h-7 w-7 place-items-center rounded-md text-ink-400 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
-        aria-label="Artır"
+        aria-label="Increase"
       >
         <Plus className="h-3.5 w-3.5" />
       </button>
@@ -550,7 +551,7 @@ function LocationCombobox({
   }, [open]);
 
   const results = PRESET_LOCATIONS.filter((location) =>
-    location.label.toLowerCase().includes(query.toLowerCase())
+    normalizeSearchText(location.label).includes(normalizeSearchText(query))
   );
 
   return (
@@ -583,7 +584,7 @@ function LocationCombobox({
             setOpen(false);
           }
         }}
-        placeholder="Şehir veya konum ara..."
+        placeholder="Search cities or places…"
         className={cn(
           "h-10 w-full rounded-lg border bg-obsidian/60 px-3 text-xs text-foreground outline-none transition-colors placeholder:text-ink-500",
           value
@@ -597,7 +598,7 @@ function LocationCombobox({
         <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-52 overflow-y-auto rounded-lg border border-border bg-surface-raised p-1.5 shadow-float">
           {results.length === 0 && (
             <div className="px-2.5 py-3 text-xs text-ink-500">
-              Konum bulunamadı.
+              No places found.
             </div>
           )}
           {results.map((location) => (

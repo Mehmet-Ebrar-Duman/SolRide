@@ -1,201 +1,36 @@
-# AGENT_HANDOFF.md — SolRide Faz 1 Devir Belgesi
+# SolRide engineering handoff
 
-> Bu belge, token/kota dolması veya oturum kesilmesi durumunda projeyi devralan bir AI ajanının
-> (Gemini 4 Hydrogen veya eşdeğeri) saniyeler içinde durumu kavraması için tasarlanmıştır.
+SolRide is an English-language ridesharing prototype built with Next.js 16, React 19, and TypeScript. The landing page is at `/` and the workspace is at `/rides`. Earlier workspace links redirect to the English route.
 
----
+## Code map
 
-## ⚡ Durum Özeti (28 Kasım 2026)
+| Path | Responsibility |
+| --- | --- |
+| `src/app/layout.tsx` | Global metadata, fonts, and styles |
+| `src/app/rides/layout.tsx` | Wallet, state, tooltip, and notification providers |
+| `src/components/landing/` | Landing page, WebGL backdrop, and workspace transition |
+| `src/components/{AppShell,Header,TripNavigation}.tsx` | Workspace shell and accessible top navigation |
+| `src/components/tabs/` | Discovery, listing form, active rides, history, leaderboard, and vehicle verification |
+| `src/components/modals/` | Reservations, role-aware reviews, and SOS |
+| `src/components/map/` | Client-side Leaflet map, directions, and tile fallback |
+| `src/context/AppContext.tsx` | Reducer, persistence, and ride lifecycle |
+| `src/lib/utils.ts` | Rates, rewards, route calculation, and demo fixtures |
+| `src/lib/solana.ts` | Devnet configuration and explorer URLs |
+| `src/types/index.ts` | TypeScript domain types |
 
-**FAZ 1 TAMAMLANDI VE BUILD DOĞRULANDI** — `npx tsc --noEmit` ve `npm run build` sıfır hatayla geçti; uygulama `npm run dev` ile çalışır durumda.
+## State and persistence
 
-| Alan | Durum |
-|------|-------|
-| Node.js LTS & `npm install` | ✅ |
-| `npx tsc --noEmit` & `npm run build` | ✅ |
-| Next.js kurulum | ✅ |
-| TypeScript tipleri | ✅ |
-| React Context + localStorage | ✅ |
-| Header + Sidebar + TabRouter | ✅ |
-| Leaflet SSR-safe harita | ✅ |
-| OSRM + Haversine fallback | ✅ |
-| FindRide sekmesi | ✅ |
-| CreateListing sekmesi | ✅ |
-| ActiveTrip + GPS simülatörü | ✅ |
-| History + Rozetler | ✅ |
-| Leaderboard | ✅ |
-| KYC formu | ✅ |
-| ReserveModal | ✅ |
-| RatingModal | ✅ |
-| SosModal | ✅ |
-| Mock veriler (3 ilan) | ✅ |
-| README.md | ✅ |
+The app saves one shared profile, listings, the current ride, completed rides, rates, coupons, and demo wallet state in `localStorage` under `solride_v2`. Earlier data can be read from `solride_v1`. Hydration refreshes built-in demo text while retaining saved transactions, ratings, and free-form feedback. Dialog state is transient. The reservation flow tracks any pending Devnet transfer separately so it can confirm that transfer when the user retries.
 
----
+## Ride lifecycle
 
-## 🗂️ Kritik Dosyalar
+- Booking locks a copy of the exchange-rate table, changes the listing status, and opens the active ride. A passenger booking an eligible driver offer with a real wallet signs a test SOL transfer to the configured Devnet vault.
+- The GPS simulator releases the demo hold at 100 m or less and opens the review. Reviews attach to the completed ride and target the other role.
+- The reducer simulates commission, cashback, and badge awards. SOS freezes the local ride and shows a shareable safety card. Device coordinates require browser permission.
+- There is no server-side profile store. The leaderboard, rewards, document verification, and payout calculations use browser state. The flow uses a standard Devnet transfer rather than an escrow smart contract.
 
-| Dosya | Ne İçerir |
-|-------|-----------|
-| `src/types/index.ts` | Tüm TS type definitions |
-| `src/lib/utils.ts` | Kur tablosu, formüller, mock data builders |
-| `src/context/AppContext.tsx` | State management, reducer, localStorage I/O |
-| `src/components/AppShell.tsx` | Root layout bileşeni |
-| `src/components/Header.tsx` | Üst bar (rol switch, para birimi, demo butonları) |
-| `src/components/tabs/ActiveTripTab.tsx` | GPS slider, escrow logic, SOS |
-| `src/components/modals/ReserveModal.tsx` | Rezervasyon akışı, locked rate |
+## Verification
 
----
+Run `npm run typecheck`, `npm run lint`, and `npm run build`. In the browser, connect the demo wallet, book a driver offer, simulate arrival, submit a review, and verify the history entry. Repeat as a driver by accepting a passenger request. Use a separate active ride to check the SOS freeze. Inspect the optional Devnet transfer with a configured public vault address and test SOL.
 
-## 🔑 State Mimarisi
-
-```
-AppContext (useReducer)
-├── user: UserProfile           ← Tek birleşik profil
-├── activeRole: "passenger" | "driver"
-├── selectedCurrency: Currency
-├── listings: Listing[]
-├── activeTrip: ActiveTrip | null
-├── completedTrips: CompletedTrip[]
-├── leaderboard: LeaderboardEntry[]
-├── rates: ExchangeRates         ← Mevcut kur (fallback: BASE_RATES)
-├── activeSidebarTab: SidebarTab
-├── reserveModalListingId: string | null  ← UI only, not persisted
-├── ratingModalTripId: string | null      ← UI only, not persisted
-└── sosModalActive: boolean               ← UI only, not persisted
-```
-
-**localStorage key:** `solride_v1`  
-UI state (modaller) localStorage'a yazılmaz.
-
----
-
-## 📐 İş Mantığı Özeti
-
-### Fiyat Dönüşüm Zinciri
-```
-amount (source currency)
-  → ÷ BASE_RATES[source]  → USD
-  → × BASE_RATES[target]  → target currency
-```
-
-### Escrow Akışı
-```
-RESERVE_LISTING dispatch
-  → escrowStatus: "LOCKED"
-  → lockedRates = { ...currentRates, lockedAt: now }
-  → activeTrip oluşturulur
-  → activeSidebarTab = "active"
-
-UPDATE_GPS_DISTANCE (dist ≤ 100)
-  → escrowStatus: "RELEASED_TO_DRIVER" (otomatik)
-  → SET_RATING_MODAL dispatch (kullanıcı tetikler)
-
-COMPLETE_TRIP dispatch
-  → commission = price.sol × 0.15
-  → userCashback = price.sol × TIER_CONFIG[tier].cashbackRate
-  → CO2 += distKm × 0.12
-  → badges += location-based + achievement badges
-  → score = (trips×10) + (badges×25) + round(rating×5)
-  → activeTrip = null
-  → activeSidebarTab = "history"
-
-ACTIVATE_SOS
-  → escrowStatus: "FROZEN_DISPUTE"
-  → sosModalActive: true
-```
-
----
-
-## 🚀 FAZ 2 Başlangıç Noktaları
-
-### 1. Wallet Adapter Kurulumu
-
-```bash
-npm install @solana/wallet-adapter-react @solana/wallet-adapter-react-ui @solana/wallet-adapter-wallets @solana/web3.js
-```
-
-Değiştirilecek dosya: `src/app/layout.tsx`
-```tsx
-// AppProvider içine WalletContextProvider sar:
-<WalletContextProvider network="devnet">
-  <AppProvider>{children}</AppProvider>
-</WalletContextProvider>
-```
-
-Değiştirilecek dosya: `src/components/Header.tsx`
-```tsx
-// "Demo Cüzdan Bağlı" div'ini şununla değiştir:
-<WalletMultiButton />
-```
-
-### 2. Anchor Escrow Program (Devnet)
-
-Değiştirilecek dosya: `src/context/AppContext.tsx`  
-Hedef action: `RESERVE_LISTING`
-```typescript
-// Bu satırın yerine:
-// listing → status: "RESERVED" (sadece state)
-
-// Bunu ekle:
-import { Program, AnchorProvider } from "@project-serum/anchor";
-const program = new Program(IDL, PROGRAM_ID, provider);
-const escrowTx = await program.methods
-  .lockEscrow(new BN(listing.price.solAmount * LAMPORTS_PER_SOL))
-  .accounts({ ... })
-  .rpc();
-```
-
-### 3. Pyth Oracle Entegrasyonu (Gerçek Kur)
-
-Değiştirilecek dosya: `src/lib/utils.ts`  
-`BASE_RATES` sabitini dinamikleştir:
-```typescript
-// fetchLiveRates() fonksiyonu ekle
-// Pyth: https://pyth.network/developers
-// Fallback olarak BASE_RATES kalsın
-```
-
----
-
-## 🐛 Bilinen Sınırlamalar (Faz 1)
-
-1. **OSRM Rate Limit:** Çok hızlı ardışık çağrılarda rate limit verebilir → Haversine fallback devreye girer (normal)
-2. **Leaflet CSS import:** `globals.css`'de `@import "leaflet/dist/leaflet.css"` satırı bazı Next.js versiyonlarında uyarı verebilir → `import "leaflet/dist/leaflet.css"` satırını `MapViewInner.tsx`'e taşıyarak çözülebilir
-3. **GPS Simülatörü:** Gerçek GPS değil — Faz 2'de `navigator.geolocation.watchPosition` ile değiştirilecek
-4. **Escrow:** Gerçek blockchain işlemi değil — Faz 2'de Anchor program çağrısı ile değiştirilecek
-5. **KYC:** Simülasyon — Faz 3'te Civic veya Worldcoin ile değiştirilecek
-
----
-
-## 📦 Bağımlılık Versiyonları
-
-```json
-{
-  "next": "14.2.5",
-  "react": "^18",
-  "leaflet": "^1.9.4",
-  "react-leaflet": "^4.2.1",
-  "lucide-react": "^0.400.0",
-  "tailwindcss": "^3.4.1",
-  "typescript": "^5"
-}
-```
-
----
-
-## 🔧 Hızlı Test Senaryosu
-
-1. `npm run dev` → `http://localhost:3000`
-2. Para birimi: TRY seç
-3. "Yolculuk Bul" sekmesi → Aarav Sharma'nın (₹2400 INR) ilanını gör → TRY karşılığını kontrol et
-4. "Escrow ile Rezerve Et" → Modal'da yolcu sayısı seç → Onayla
-5. "Aktif Yolculuk" sekmesi → Slider'ı sağa çek → "Hedefe Yaklaştır" tıkla
-6. Rating modal açılır → Değerlendir
-7. "Geçmiş" sekmesi → Tamamlanan sefer + rozet gör
-8. "Demo: +Sürücü" butonu → Yeni Hintli ilan eklenir
-9. "Sıfırla" → Tüm veriler factory reset
-
----
-
-*Bu belge SolRide Faz 1 tamamlanmasında oluşturulmuş ve build doğrulaması sonrasında güncellenmiştir — 28 Kasım 2026*
+OSRM can throttle requests. Route geometry falls back to a distance estimate and a dashed line when routing is unavailable. Esri tile failures switch the map to OpenStreetMap. See the [README](README.md) for setup and deployment.
