@@ -33,7 +33,7 @@ export function Modal({ open, onClose, children, className, hideClose = false, a
         }}
       >
         <DialogTitle className="sr-only">{ariaLabel}</DialogTitle>
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        <motion.div initial={{ opacity: 0, y: 12, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}>
           {children}
         </motion.div>
       </DialogContent>

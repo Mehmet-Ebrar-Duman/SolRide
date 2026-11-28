@@ -109,14 +109,13 @@ type Action =
   | { type: "ACTIVATE_SOS" }
   | {
       type: "COMPLETE_TRIP";
-      payload: { driverRating: number; passengerRating: number };
+      payload: { tripId: string; rating: number; comment: string };
     }
   | { type: "SET_RESERVE_MODAL"; payload: string | null }
   | { type: "SET_RATING_MODAL"; payload: string | null }
   | { type: "SET_SOS_MODAL"; payload: boolean }
   | { type: "UPDATE_USER_PROFILE"; payload: Partial<UserProfile> }
-  | { type: "CLAIM_COUPON"; payload: string }
-  | { type: "RESET_DEMO" };
+  | { type: "CLAIM_COUPON"; payload: string };
 
 // ─── Reducer ──────────────────────────────────────────────────────────────────
 function reducer(state: AppState, action: Action): AppState {
@@ -274,8 +273,9 @@ function reducer(state: AppState, action: Action): AppState {
       };
 
     case "COMPLETE_TRIP": {
-      if (state.activeTrip?.escrowStatus !== "RELEASED_TO_DRIVER" ||
-          ![action.payload.driverRating, action.payload.passengerRating].every((rating) => Number.isInteger(rating) && rating >= 1 && rating <= 5)) return state;
+      const { tripId, rating, comment } = action.payload;
+      if (state.activeTrip?.id !== tripId || state.activeTrip.escrowStatus !== "RELEASED_TO_DRIVER" ||
+          !Number.isInteger(rating) || rating < 1 || rating > 5) return state;
       const trip = state.activeTrip;
       const listing = trip.listing;
       const distKm = listing.distanceKm;
@@ -309,15 +309,6 @@ function reducer(state: AppState, action: Action): AppState {
           unlockedAt: new Date().toISOString(),
         });
 
-      if (
-        action.payload.driverRating === 5 ||
-        action.payload.passengerRating === 5
-      )
-        earnedBadges.push({
-          ...BADGE_LIBRARY.five_star,
-          unlockedAt: new Date().toISOString(),
-        });
-
       const newTotalTrips = state.user.totalTrips + 1;
       const newCo2 = state.user.co2SavedKg + co2;
 
@@ -333,14 +324,8 @@ function reducer(state: AppState, action: Action): AppState {
           unlockedAt: new Date().toISOString(),
         });
 
-      const receivedRating = trip.userRole === "passenger" ? action.payload.passengerRating : action.payload.driverRating;
-      const previousRatingPoints = state.user.ratingPointsInHundredths ?? Math.round(state.user.rating * 100) * state.user.totalTrips;
-      const ratingPointsInHundredths = previousRatingPoints + receivedRating * 100;
-      const rating = Math.round(ratingPointsInHundredths / newTotalTrips) / 100;
       let user: UserProfile = {
         ...state.user,
-        rating,
-        ratingPointsInHundredths,
         totalTrips: newTotalTrips,
         co2SavedKg: newCo2,
         badges: [...state.user.badges],
@@ -370,8 +355,7 @@ function reducer(state: AppState, action: Action): AppState {
         localCurrency: listing.price.currency,
         co2SavedKg: co2,
         earnedBadges: newlyEarned,
-        driverRating: action.payload.driverRating,
-        passengerRating: action.payload.passengerRating,
+        feedback: { rating, comment: comment.trim().slice(0, 320) || undefined },
         completedAt: new Date().toISOString(),
         commissionSOL: commission,
         cashbackSOL: userCashback,
@@ -388,15 +372,6 @@ function reducer(state: AppState, action: Action): AppState {
         user: ranked.user,
         activeTrip: null,
         completedTrips: [completedTrip, ...state.completedTrips],
-        reviews: [{
-          id: trip.id,
-          author: (trip.userRole === "passenger" ? listing.driverProfile?.name : listing.passengerProfile?.name) ?? "Yolculuk ortağı",
-          avatar: (trip.userRole === "passenger" ? listing.driverProfile?.avatar : listing.passengerProfile?.avatar) ?? "YO",
-          role: trip.userRole === "passenger" ? "driver" : "passenger",
-          rating: receivedRating,
-          text: "Yolculuk sonu değerlendirmesi",
-          date: completedTrip.completedAt,
-        }, ...state.reviews],
         listings: updatedListings,
         leaderboard: ranked.leaderboard,
         activeSidebarTab: "history",
@@ -425,11 +400,6 @@ function reducer(state: AppState, action: Action): AppState {
       };
     }
 
-    case "RESET_DEMO": {
-      if (state.activeTrip?.escrowProof?.mode === "devnet") return state;
-      const freshState: AppState = { ...buildInitialState(), hydrated: true };
-      return freshState;
-    }
 
     default:
       return state;

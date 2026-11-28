@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Briefcase, CarFront, Clock3, List, LockKeyhole, Map, MapPin, Search, ShieldCheck, Star, UserRound, Users } from "lucide-react";
+import { ArrowUpRight, Briefcase, CarFront, Clock3, List, Map, MapPin, Search, ShieldCheck, Star, UserRound, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { RouteLight } from "@/components/map/RouteLight";
 import { MapView } from "@/components/map/MapView";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -80,10 +81,10 @@ export function FindRideTab() {
 
   return (
     <div className="relative isolate flex h-full overflow-hidden">
-      <section className={cn("workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-zinc-950/90", showMobileMap && "hidden lg:flex")}>
+      <section className={cn("workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-[#101719]/95", showMobileMap && "hidden lg:flex")}>
         <div className="shrink-0 border-b border-white/10 px-4 pb-4 pt-5 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.045em] text-white">Yolculuk bul</h1>
+            <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.055em] sm:text-[38px] text-white">Yolculuk bul</h1>
             <Button variant="secondary" size="sm" className="lg:hidden" onClick={() => setShowMobileMap(true)}>
               <Map className="h-4 w-4" /> Harita
             </Button>
@@ -101,7 +102,7 @@ export function FindRideTab() {
           </Tabs>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
-          <p className="px-0.5 text-xs text-ink-400" aria-live="polite">{filtered.length} açık ilan</p>
+          <p className="sr-only" aria-live="polite">{filtered.length} açık ilan</p>
           {filtered.length === 0 && (
             <EmptyState
               icon={<Search className="h-6 w-6" />}
@@ -118,8 +119,8 @@ export function FindRideTab() {
             const sol = convert(listing.price.amount, listing.price.currency, "SOL", state.rates);
             const active = selected?.id === listing.id;
             return (
-              <motion.div key={listing.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, delay: Math.min(index * 0.035, 0.14) }}>
-                <Card onClick={() => { setSelectedId(listing.id); setShowMobileMap(true); }} className={cn("relative cursor-pointer overflow-hidden border-white/10 bg-zinc-900 p-3.5 shadow-none transition-colors hover:border-white/20", active && "border-emerald-400/45 bg-emerald-400/[0.045]")}>
+              <motion.div key={listing.id} layout initial={{ opacity: 0, y: 12, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.36, delay: Math.min(index * 0.045, 0.18), ease: [0.22, 1, 0.36, 1] }}>
+                <Card onClick={() => { setSelectedId(listing.id); setShowMobileMap(true); }} className={cn("relative cursor-pointer overflow-hidden border-white/10 bg-[#182224] p-4 shadow-none transition-colors hover:border-white/20", active && "border-teal-200/45 bg-[#1a302d]")}>
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="outline" className={cn("gap-1.5", offer ? "border-violet-400/25 text-violet-300" : "border-emerald-400/25 text-emerald-300")}>
                       {offer ? <CarFront className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
@@ -164,13 +165,11 @@ export function FindRideTab() {
             );
           })}
         </div>
-        <div className="flex shrink-0 items-center gap-2 border-t border-white/10 px-5 py-3 text-[11px] text-ink-400">
-          <LockKeyhole className="h-3 w-3 text-sol" /> Kur rezervasyon onayında kilitlenir.
-        </div>
       </section>
 
-      <section aria-label="Yolculuk haritası" className={cn("workspace-map relative min-w-0 flex-1", !showMobileMap && "hidden lg:block")}>
+      <section aria-label="Yolculuk haritası" className={cn("workspace-map discover-map relative min-w-0 flex-1", !showMobileMap && "hidden lg:block")}>
         <MapView origin={selected?.origin} destination={selected?.destination} routePoints={selected?.routePoints} extraMarkers={otherMarkers} showRoute={Boolean(selected)} />
+        <div aria-hidden className="route-light"><RouteLight className="h-full w-full" /></div>
         <div className="pointer-events-none absolute inset-0 z-10 px-3 py-4 sm:px-5">
           <Button variant="secondary" size="sm" className="pointer-events-auto bg-zinc-950 lg:hidden" onClick={() => setShowMobileMap(false)}>
             <List className="h-4 w-4" /> İlan listesi
@@ -195,7 +194,7 @@ function RouteSummary({ listing }: { listing: Listing }) {
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex items-center gap-2.5 text-xs font-semibold text-white"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" /><span className="truncate">{listing.origin.label}</span></div>
-      <div className="ml-[3px] border-l border-white/25 pl-3.5 text-[10px] text-ink-400">{formatDistance(listing.distanceKm)} · {formatDuration(listing.durationMin)}</div>
+      <div className="ml-[3px] border-l border-white/25 pl-3.5 text-xs text-ink-400">{formatDistance(listing.distanceKm)} · {formatDuration(listing.durationMin)}</div>
       <div className="flex items-center gap-2.5 text-xs font-semibold text-white"><span className="h-2 w-2 shrink-0 rounded-full bg-violet-400" /><span className="truncate">{listing.destination.label}</span></div>
     </div>
   );

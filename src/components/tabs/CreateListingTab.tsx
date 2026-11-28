@@ -214,11 +214,6 @@ export function CreateListingTab() {
               <h1 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-white sm:text-2xl">
                 {isDriver ? "Sürücü ilanı oluştur" : "Yolcu talebi yayınla"}
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-ink-400">
-                {isDriver
-                  ? "Aracının kapasitesiyle bir sefer aç, yolcular rezerve etsin."
-                  : "Rotanı, kişi sayını ve teklifini yayınla; sürücüler kabul etsin."}
-              </p>
             </div>
           </div>
 
@@ -245,8 +240,7 @@ export function CreateListingTab() {
                   Sürücü ilanı için araç gerekli
                 </div>
                 <p className="mt-1 text-[10px] leading-relaxed text-ink-400">
-                  Araç, plaka ve koltuk kapasitesini ekleyerek sürücü ilanı
-                  yayınlayabilirsin.
+                  Sürücü ilanı için araç ekle.
                 </p>
                 <button
                   type="button"

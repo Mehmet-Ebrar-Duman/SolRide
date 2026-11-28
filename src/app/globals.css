@@ -397,3 +397,25 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   .workspace-map > .pointer-events-none { left: 448px; }
   .workspace-map .leaflet-top.leaflet-left { left: auto; right: 12px; top: 64px; }
 }
+
+.shell-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 85% 0%, #233a36 0, transparent 58%),
+    radial-gradient(ellipse at 0% 100%, #242b36 0, transparent 48%);
+}
+
+.route-light {
+  position: absolute;
+  inset: 0 0 44% 25%;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 75% 0%, rgb(79 177 157 / 0.34), transparent 68%);
+  mask-image: linear-gradient(to bottom, #000 0%, #0008 53%, transparent 100%);
+}
+
+@media (max-width: 1023px) {
+  .route-light { inset: 0 0 62% 0; }
+  .discover-map .leaflet-top.leaflet-left { left: auto; right: 10px; }
+}

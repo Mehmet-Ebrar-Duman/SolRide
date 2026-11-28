@@ -73,10 +73,6 @@ export function LeaderboardTab() {
             <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.035em] text-white sm:text-3xl">
               Liderlik tablosu
             </h1>
-            <p className="mt-1.5 max-w-lg text-xs leading-relaxed text-ink-400">
-              Skor; tamamlanan yolculuk, rozet koleksiyonu ve değerlendirme
-              puanından oluşur. İlk 10 Elit, ilk 100 Pro, ilk 1000 Kaşif olur.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

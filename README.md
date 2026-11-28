@@ -23,11 +23,11 @@ PowerShell betik yürütmeyi engelliyorsa `npm.cmd` ve `npx.cmd` kullanın.
 
 ## Demo akışı
 
-1. **Cüzdan Bağla → Demo Cüzdan Bağla** seçeneğiyle 4,25 SOL demo bakiyesini açın. Cüzdan menüsündeki demo airdrop bakiyeye 1 SOL ekler.
+1. **Cüzdan → Demo Cüzdan Bağla** seçeneğiyle 4,25 SOL demo bakiyesini açın. Cüzdan menüsündeki demo airdrop bakiyeye 1 SOL ekler.
 2. **Keşfet** sekmesinde şehir, rota veya kişi arayın. Aarav Sharma'nın 2.400 INR ilanı TRY seçiliyken 985,71 TRY ve yaklaşık 0,1571 SOL gösterir.
 3. Bir sürücü ilanını seçin, **Rezerve et** düğmesine basın, kişi sayısını araç kapasitesine kadar ayarlayın ve toplam ücreti onaylayın. Sürücü rolünde yolcu talebinin kişi ve bagaj bilgilerini inceleyip talebi kabul veya reddedebilirsiniz.
 4. **Aktif Yolculuk** sekmesindeki GPS simülatöründe 100 m eşiğine ulaşın veya **Hedefe ulaştır (50 m)** seçeneğini kullanın. Demo escrow serbest kalır, varsa yeni mekân rozeti açılır ve puanlama penceresi görünür.
-5. Her iki tarafı puanlayın. Yolculuk **Geçmiş** sekmesine taşınır. Geçmiş kartından rotayı haritada açabilir, **Marka kuponları** bölümünden açılan demo kodunun QR'ını görebilirsiniz.
+5. Yalnızca karşı tarafı puanlayın. İsterseniz yorum ekleyin. Yolculuk **Geçmiş** sekmesine taşınır. Geçmiş kartından rotayı haritada açabilir, **Marka kuponları** bölümünden açılan demo kodunun QR'ını görebilirsiniz.
 6. Kilitli bir yolculukta **SOS** güvenlik kartını açar ve demo escrow'u dondurur. Konum izni verilirse kart cihazın anlık koordinatlarını gösterir. Kart tek tıkla kopyalanabilir.
 7. **Araç & KYC** bölümünden aracı kaydedin veya demo KYC doğrulamasını tamamlayın. Dosyanın yalnızca adı kaydedilir. Sürücü rolünde **İlan Oluştur** üzerinden kendi rotanızı ve ücreti yayınlayın.
 
@@ -51,11 +51,11 @@ NEXT_PUBLIC_SOLANA_RPC=https://api.devnet.solana.com
 İkinci değişken isteğe bağlıdır. Özel RPC kullanılacaksa Devnet ağına işaret etmelidir. Uygulama ödeme öncesi ağın genesis hash'ini denetler. Değişkenler açık adres içindir. Özel anahtarları depoya veya `NEXT_PUBLIC_*` değişkenlerine koymayın.
 
 1. Phantom veya Solflare ile bağlanın, cüzdanın ağını Devnet olarak seçin.
-2. Cüzdan çubuğundaki damla simgesi açık adresi kopyalar ve [resmî Solana Faucet](https://faucet.solana.com/) sayfasını açar. Devnet'i seçerek 1 SOL isteyin.
+2. Cüzdan menüsündeki Devnet airdrop bağlantısı açık adresi kopyalar ve [resmî Solana Faucet](https://faucet.solana.com/) sayfasını açar. Devnet'i seçerek 1 SOL isteyin.
 3. Bir sürücü ilanını yolcu olarak rezerve edin. İşlem cüzdanda onaylanır ve Devnet kasasına `SystemProgram.transfer` ile gönderilir. Ağ onayı geldikten sonra aktif yolculukta Solscan Devnet bağlantısı görünür.
 4. Demo akışındaki işlem kimlikleri uygulama içinde görünür. Devnet bağlantısı zincirde doğrulanmış transferler için açılır.
 
-Bu prototipte kasa transferi zincirde gerçekleşir. Sosyal akışlar, GPS varışı, uyuşmazlık dondurma, karşılıklı değerlendirme ve bakiye dağıtımı yerel simülasyondur. Devnet kasasına giden test SOL'ün geri alınması kasa sahibi tarafından yapılır. Örnek yolcu taleplerinde yolcu depozitosu simüle edilir. Tarayıcı profilleri ve liderlik tablosu cihazlar arasında paylaşılmaz.
+Bu prototipte kasa transferi zincirde gerçekleşir. Sosyal akışlar, GPS varışı, uyuşmazlık dondurma, değerlendirme ve bakiye dağıtımı yerel simülasyondur. Devnet kasasına giden test SOL'ün geri alınması kasa sahibi tarafından yapılır. Örnek yolcu taleplerinde yolcu depozitosu simüle edilir. Tarayıcı profilleri ve liderlik tablosu cihazlar arasında paylaşılmaz.
 
 ## Vercel
 

@@ -364,10 +364,6 @@ export function ActiveTripTab() {
                 </span>
                 <Badge variant="outline" className="text-ink-300">≤ 100 m</Badge>
               </div>
-              <p className="mt-1.5 text-[10px] leading-relaxed text-ink-500">
-                Varış pinine 100 metre kaldığında GPS doğrulanır ve escrow
-                otomatik olarak sürücüye serbest bırakılır.
-              </p>
               <div className="mt-4">
                 <Slider
                   min={0}
@@ -400,10 +396,7 @@ export function ActiveTripTab() {
                     <CheckCircle2 className="h-4 w-4" />
                     Simüle edilen varış doğrulandı
                   </div>
-                  <p className="mt-1 text-[10px] leading-relaxed text-ink-400">
-                    %15 komisyon ve iki tarafın cashback tutarı hesaplandı.
-                    {trip.arrivalBadge && " Açılan mekân rozeti " + trip.arrivalBadge.name + "."}
-                  </p>
+                  {trip.arrivalBadge && <p className="mt-1 text-sm text-ink-300">{trip.arrivalBadge.name}</p>}
                   <Button
                     size="sm"
                     variant="secondary"
@@ -411,7 +404,7 @@ export function ActiveTripTab() {
                     onClick={handleOpenRating}
                   >
                     <SparklesIcon />
-                    Değerlendirmeyi tamamla
+                    Karşı tarafı değerlendir
                   </Button>
                 </div>
               )}
@@ -429,9 +422,6 @@ export function ActiveTripTab() {
                 <ShieldAlert className="h-4 w-4" />
                 SOS · Acil durum
               </Button>
-              <p className="mt-1.5 text-center text-[9px] text-red-400/60">
-                Escrow dondurulur ve güvenlik kartı açılır.
-              </p>
             </div>
           ) : isFrozen ? (
             <Button variant="danger" onClick={() => dispatch({ type: "ACTIVATE_SOS" })}>

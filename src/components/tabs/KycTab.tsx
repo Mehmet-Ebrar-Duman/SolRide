@@ -157,10 +157,6 @@ export function KycTab() {
             <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.035em] text-white sm:text-3xl">
               Sürücü doğrulama merkezi
             </h1>
-            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-ink-400">
-              Araç, ehliyet ve KYC bilgilerini tamamla. Doğrulanmış sürücüler
-              ilanlarında KYC rozeti gösterir.
-            </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-surface/60 px-3.5 py-2.5">
             <div className="min-w-[110px]">
@@ -201,9 +197,6 @@ export function KycTab() {
                   <h2 className="text-sm font-semibold text-white">
                     Kişisel bilgiler
                   </h2>
-                  <p className="text-[9px] text-ink-500">
-                    Görünen ad ve profil kimliği
-                  </p>
                 </div>
               </div>
 
@@ -241,9 +234,6 @@ export function KycTab() {
                   <h2 className="text-sm font-semibold text-white">
                     Araç bilgileri
                   </h2>
-                  <p className="text-[9px] text-ink-500">
-                    Sürücü ilanlarında görünen araç kartı
-                  </p>
                 </div>
               </div>
 
@@ -358,9 +348,6 @@ export function KycTab() {
                   <h2 className="text-sm font-semibold text-white">
                     Ehliyet & KYC
                   </h2>
-                  <p className="text-[9px] text-ink-500">
-                    Dosya cihazında kalır; demo doğrulama anında tamamlanır
-                  </p>
                 </div>
               </div>
 
@@ -581,8 +568,8 @@ export function KycTab() {
             <div className="rounded-2xl border border-iris/20 bg-iris/[0.04] p-3.5">
               <div className="flex items-start gap-2">
                 <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-iris" />
-                <p className="text-[9px] leading-relaxed text-ink-400">
-                  Demo doğrulama yalnızca dosya adını ve doğrulama durumunu bu tarayıcıya kaydeder.
+                <p className="text-sm text-ink-400">
+                  Yalnızca dosya adı ve doğrulama durumu kaydedilir.
                 </p>
               </div>
             </div>

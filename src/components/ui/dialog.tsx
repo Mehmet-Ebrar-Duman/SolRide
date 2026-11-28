@@ -60,7 +60,7 @@ function DialogContent({
         <DialogPrimitive.Content
           data-slot="dialog-content"
           className={cn(
-            "pointer-events-auto relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-zinc-950/95 p-0 text-sm text-ink-100 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.95)] backdrop-blur-2xl outline-none",
+            "pointer-events-auto relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-[#131e20]/95 p-0 text-sm text-ink-100 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.95)] backdrop-blur-2xl outline-none",
             className
           )}
           {...props}

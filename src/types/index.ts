@@ -136,8 +136,6 @@ export interface ActiveTrip {
   startTime: string;
   estimatedArrival: string;
   distanceToDestinationMeters: number;
-  driverRating?: number;
-  passengerRating?: number;
   commissionAmountSOL?: number;
   cashbackAmountSOL?: number;
   netEarningsSOL?: number;
@@ -163,8 +161,9 @@ export interface CompletedTrip {
   localCurrency: Currency;
   co2SavedKg: number;
   earnedBadges: Badge[];
-  driverRating: number;
-  passengerRating: number;
+  feedback?: { rating: number; comment?: string };
+  driverRating?: number;
+  passengerRating?: number;
   completedAt: string;
   commissionSOL: number;
   cashbackSOL: number;
