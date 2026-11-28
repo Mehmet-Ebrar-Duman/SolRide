@@ -36,9 +36,9 @@ function FitBounds({ points }: { points: [number, number][] }) {
   useEffect(() => {
     if (points.length >= 2) {
       const panel = map.getContainer().closest(".workspace-map") && window.matchMedia("(min-width: 1024px)").matches ? 454 : 0;
-      map.fitBounds(points, { paddingTopLeft: [panel + 48, 66], paddingBottomRight: [48, 56], maxZoom: 15 });
+      map.fitBounds(points, { paddingTopLeft: [panel + 48, 66], paddingBottomRight: [48, 56], maxZoom: 15, animate: false });
     } else if (points.length === 1) {
-      map.setView(points[0], 11);
+      map.setView(points[0], 11, { animate: false });
     }
   }, [map, points]);
 
@@ -110,6 +110,7 @@ export function MapViewInner({
       zoom={zoom}
       style={{ height, width: "100%" }}
       zoomControl
+      zoomAnimation={false}
       scrollWheelZoom
       attributionControl
     >

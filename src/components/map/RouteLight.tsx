@@ -72,6 +72,7 @@ export function RouteLight({ className }: { className?: string }) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let lastDraw = 0;
+    let inView = false;
     let x = 0.5;
     let y = 0.5;
 
@@ -94,11 +95,15 @@ export function RouteLight({ className }: { className?: string }) {
 
     function refresh() {
       cancelAnimationFrame(frame);
-      if (document.hidden) return;
+      if (document.hidden || !inView) return;
       draw(performance.now());
       if (!reducedMotion.matches) frame = requestAnimationFrame(tick);
     }
 
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      refresh();
+    });
     const resize = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
       const height = entry.contentRect.height;
@@ -113,12 +118,14 @@ export function RouteLight({ className }: { className?: string }) {
       y = 1 - event.clientY / window.innerHeight;
     }
     resize.observe(canvas);
+    visibility.observe(canvas);
     window.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("visibilitychange", refresh);
     reducedMotion.addEventListener("change", refresh);
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
+      visibility.disconnect();
       window.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", refresh);
       reducedMotion.removeEventListener("change", refresh);

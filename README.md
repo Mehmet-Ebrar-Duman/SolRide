@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Uygulama [localhost:3000](http://localhost:3000) adresinde açılır. Üretim derlemesini doğrulamak için:
+Açılış sayfası [localhost:3000](http://localhost:3000) adresinde, yolculuk ekranı [localhost:3000/yolculuk](http://localhost:3000/yolculuk) adresinde açılır. Yolculuk menüsü üst bardadır. Üretim derlemesini doğrulamak için:
 
 ```bash
 npx tsc --noEmit

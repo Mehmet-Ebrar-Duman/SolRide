@@ -1,10 +1,9 @@
 "use client";
 
 import React from "react";
-import { MotionConfig } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { useAppState } from "@/context/AppContext";
 import { Header } from "@/components/Header";
-import { Sidebar } from "@/components/Sidebar";
 import { TabContent } from "@/components/TabContent";
 import { ReserveModal } from "@/components/modals/ReserveModal";
 import { RatingModal } from "@/components/modals/RatingModal";
@@ -21,12 +20,11 @@ export function AppShell() {
 
         <Header />
 
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-          <Sidebar />
-          <main className="relative order-first min-h-0 min-w-0 flex-1 overflow-hidden lg:order-last">
-            <TabContent />
-          </main>
-        </div>
+        <motion.main initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 min-h-0 min-w-0 flex-1 overflow-hidden" aria-label="Yolculuk çalışma alanı">
+          <TabContent />
+        </motion.main>
 
         <ReserveModal key={reserveModalListingId} />
         <RatingModal key={activeTrip?.id} />

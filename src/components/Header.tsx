@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { CarFront, UserRound } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { TripNavigation } from "@/components/TripNavigation";
 import { WalletHud } from "@/components/ui/wallet-hud";
 import { Logo } from "@/components/ui/logo";
 import { CURRENCIES, CURRENCY_SYMBOLS } from "@/lib/utils";
@@ -13,9 +15,12 @@ export function Header() {
   const { state, dispatch } = useApp();
 
   return (
-    <header className="relative z-40 flex h-16 shrink-0 items-center justify-between border-b border-white/10 bg-[#101719]/95 px-4 backdrop-blur-xl sm:px-6">
-      <Logo iconOnly />
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+    <header className="relative z-40 grid shrink-0 grid-cols-[auto_1fr] items-center gap-x-3 border-b border-white/10 bg-[#101719]/95 px-3 backdrop-blur-xl sm:px-5 lg:min-h-[72px] lg:grid-cols-[minmax(9rem,1fr)_auto_minmax(9rem,1fr)]">
+      <Link href="/" aria-label="SolRide ana sayfa" className="col-start-1 row-start-1 my-2 w-fit rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sol" title="SolRide ana sayfa">
+        <Logo iconOnly />
+      </Link>
+      <TripNavigation />
+      <div className="col-start-2 row-start-1 flex shrink-0 items-center justify-self-end gap-2 sm:gap-3 lg:col-start-3">
         <Segmented<UserRole>
           options={[
             { value: "passenger", label: "Yolcu", icon: <UserRound aria-hidden className="h-4 w-4" /> },
