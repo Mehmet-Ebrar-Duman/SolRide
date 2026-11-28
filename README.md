@@ -2,7 +2,7 @@
 
 SolRide is a ridesharing prototype on Solana Devnet. Drivers post offers and passengers request rides. Listings, profiles, trips, reviews, and rewards are stored in the browser.
 
-[Open the live demo](https://gule-gule.vercel.app/)
+[Open the live demo](https://gule-gule.vercel.app/) · [View the source on GitHub](https://github.com/Mehmet-Ebrar-Duman/SolRide)
 
 ## Run locally
 
