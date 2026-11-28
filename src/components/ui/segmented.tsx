@@ -35,7 +35,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "inline-flex w-full items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1",
+        "inline-flex w-full items-center gap-1 rounded-lg border border-border bg-muted p-1",
         className
       )}
     >
@@ -51,9 +51,9 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               "relative flex flex-1 items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors duration-200",
-              size === "sm" ? "h-8 px-2 text-[11px]" : "h-9 px-3 text-xs",
+              size === "sm" ? "h-8 px-2 text-xs" : "h-9 px-3 text-xs",
               iconOnly && "w-9 flex-none rounded-full",
-              active ? "text-white" : "text-ink-400 hover:text-ink-200"
+              active ? "text-foreground" : "text-ink-400 hover:text-ink-200"
             )}
           >
             {active && (
@@ -64,7 +64,7 @@ export function Segmented<T extends string>({
                   iconOnly && "rounded-full",
                   tone === "sol"
                     ? "border-sol/25 bg-sol/[0.12]"
-                    : "border-white/[0.1] bg-white/[0.08]"
+                    : "border-border bg-muted"
                 )}
                 transition={{ type: "spring", stiffness: 380, damping: 32 }}
               />
@@ -75,10 +75,10 @@ export function Segmented<T extends string>({
               {option.count !== undefined && (
                 <span
                   className={cn(
-                    "rounded-md px-1.5 py-0.5 text-[10px] font-bold",
+                    "rounded-md px-1.5 py-0.5 text-xs font-bold",
                     active
-                      ? "bg-white/10 text-white"
-                      : "bg-white/[0.05] text-ink-400"
+                      ? "bg-muted text-foreground"
+                      : "bg-muted text-ink-400"
                   )}
                 >
                   {option.count}

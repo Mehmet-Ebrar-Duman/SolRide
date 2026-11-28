@@ -11,13 +11,11 @@ import { SosModal } from "@/components/modals/SosModal";
 
 export function AppShell() {
   const { hydrated, reserveModalListingId, sosModalActive, activeTrip } = useAppState();
-  if (!hydrated) return <div className="grid h-[100dvh] place-items-center bg-zinc-950 text-sm text-ink-400" role="status">SolRide yükleniyor</div>;
+  if (!hydrated) return <div className="grid h-[100dvh] place-items-center bg-surface text-sm text-ink-400" role="status">SolRide yükleniyor</div>;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#101719]">
-        <div className="shell-light" aria-hidden />
-
+      <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-obsidian">
         <Header />
 
         <motion.main initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}

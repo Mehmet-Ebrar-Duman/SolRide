@@ -41,7 +41,7 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-950/95 px-2.5 py-1.5 text-[11px] font-medium text-ink-100 shadow-float backdrop-blur-xl",
+          "z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-100 shadow-float backdrop-blur-xl",
           className
         )}
         {...props}

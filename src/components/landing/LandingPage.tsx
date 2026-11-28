@@ -5,8 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowRight, ArrowUpRight, CarFront, Compass, MapPin, Route, UsersRound } from "lucide-react";
-import { RouteLight } from "@/components/map/RouteLight";
+import { ArrowDown, ArrowUpRight, Compass, MapPin, UsersRound } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import styles from "./landing.module.css";
 
@@ -54,13 +53,12 @@ export function LandingPage() {
 
         <main id="ana-icerik" tabIndex={-1}>
           <section className={styles.hero} aria-labelledby="hero-title">
-            <RouteLight className={styles.heroLight} />
             <div className={styles.heroInner}>
               <motion.div className={styles.heroCopy}
                 initial={{ opacity: 0.82, y: 16 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.78, ease }}>
                 <h1 id="hero-title">Aynı yöne,<br /><em>birlikte.</em></h1>
-                <p>Yolun aynıysa, yolculuğun da ortak olsun. Rotanı bul, yerini ayır veya kendi yolculuğunu paylaş.</p>
+                <p>Aynı yöne giden yolcuları ve sürücüleri bul. Yerini ayır ya da kendi yolculuğunu paylaş.</p>
                 <div className={styles.ctas}>
                   {appLink("Yolculuğa başla", styles.primary)}
                   <a className={styles.secondary} href="#nasil-calisir"><ArrowDown size={16} aria-hidden /> Nasıl çalışır?</a>
@@ -68,17 +66,13 @@ export function LandingPage() {
               </motion.div>
 
               <motion.div className={styles.heroVisual}
-                initial={{ opacity: 0.84, scale: 0.96, rotate: -2 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                initial={{ opacity: 0.92, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 1.05, delay: 0.03, ease }}>
-                <div className={styles.orbit} aria-hidden />
                 <div className={styles.heroImage}>
                   <Image src="/images/solride-bosphorus-road.webp" sizes="(max-width: 760px) 100vw, 60vw"
                     alt="Boğaz kıyısında ormanın içinden kıvrılan yol" fill preload />
                 </div>
-                <div className={styles.routeBadge}>
-                  <span className={styles.routeIcon}><Route size={19} aria-hidden /></span>
-                  <div><span>Örnek rota</span><strong>Kadıköy <ArrowRight size={13} aria-hidden /> Beşiktaş</strong></div>
-                </div>
+
               </motion.div>
             </div>
           </section>
@@ -99,7 +93,6 @@ export function LandingPage() {
 
           <section id="birlikte" className={styles.finish} aria-labelledby="finish-title">
             <Reveal className={styles.finishPanel}>
-              <div className={styles.finishMark} aria-hidden><CarFront size={47} strokeWidth={1.4} /></div>
               <div className={styles.finishCopy}>
                 <h2 id="finish-title">Nereye gidiyorsun?</h2>
                 <p>Yolcu olarak rotaları keşfet veya sürücü olarak bir yolculuk oluştur.</p>

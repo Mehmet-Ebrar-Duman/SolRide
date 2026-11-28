@@ -32,7 +32,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-white/[0.09] bg-obsidian/70 px-3 py-2 text-xs font-medium text-white transition-colors outline-none placeholder:text-ink-500 focus:border-sol/40 focus:ring-2 focus:ring-sol/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+        "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-border bg-obsidian/70 px-3 py-2 text-xs font-medium text-foreground transition-colors outline-none placeholder:text-ink-500 focus:border-sol/40 focus:ring-2 focus:ring-sol/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         className
       )}
       {...props}
@@ -90,7 +90,7 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-white/10 bg-zinc-950/95 text-ink-100 shadow-float backdrop-blur-xl",
+          "relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-border bg-surface text-ink-100 shadow-float backdrop-blur-xl",
           position === "popper" && "translate-y-1",
           className
         )}
@@ -120,7 +120,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       className={cn(
-        "px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-500",
+        "px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-ink-500",
         className
       )}
       {...props}
@@ -137,7 +137,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pl-2.5 pr-8 text-xs text-ink-200 outline-none focus:bg-white/[0.08] focus:text-white data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pl-2.5 pr-8 text-xs text-ink-200 outline-none focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       {...props}
@@ -158,7 +158,7 @@ function SelectSeparator({
 }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
   return (
     <SelectPrimitive.Separator
-      className={cn("-mx-1 my-1 h-px bg-white/[0.08]", className)}
+      className={cn("-mx-1 my-1 h-px bg-muted", className)}
       {...props}
     />
   );

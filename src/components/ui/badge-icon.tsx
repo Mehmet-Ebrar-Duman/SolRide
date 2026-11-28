@@ -7,10 +7,10 @@ import { DynamicIcon } from "@/components/ui/icon-map";
 import { cn } from "@/lib/cn";
 
 const ACCENT: Record<BadgeAccent, string> = {
-  emerald: "#14F195",
-  violet: "#8B5CF6",
-  amber: "#F5C451",
-  sky: "#38BDF8",
+  emerald: "#285776",
+  violet: "#4b6a65",
+  amber: "#765c29",
+  sky: "#58738a",
 };
 
 const sizeMap = {
@@ -88,7 +88,7 @@ export function BadgeIcon({
         />
       </span>
       {!unlocked && (
-        <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border border-white/10 bg-surface-high text-ink-400">
+        <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border border-border bg-surface-high text-ink-400">
           <Lock className="h-2.5 w-2.5" />
         </span>
       )}

@@ -37,7 +37,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-[80] bg-obsidian/80 backdrop-blur-md transition-opacity duration-200",
+        "fixed inset-0 z-[80] bg-foreground/40 transition-opacity duration-200",
         className
       )}
       {...props}
@@ -60,7 +60,7 @@ function DialogContent({
         <DialogPrimitive.Content
           data-slot="dialog-content"
           className={cn(
-            "pointer-events-auto relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-[#131e20]/95 p-0 text-sm text-ink-100 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.95)] backdrop-blur-2xl outline-none",
+            "pointer-events-auto relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-0 text-sm text-ink-100 backdrop-blur-2xl outline-none",
             className
           )}
           {...props}
@@ -70,7 +70,7 @@ function DialogContent({
             <DialogPrimitive.Close
               data-slot="dialog-close"
               aria-label="Kapat"
-              className="absolute right-4 top-4 z-20 grid h-8 w-8 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-ink-400 transition-colors hover:bg-white/[0.08] hover:text-white focus:outline-none focus:ring-2 focus:ring-sol/40"
+              className="absolute right-4 top-4 z-20 grid h-8 w-8 place-items-center rounded-lg border border-border bg-muted text-ink-400 transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-sol/40"
             >
               <X className="h-4 w-4" />
             </DialogPrimitive.Close>
@@ -112,7 +112,7 @@ function DialogTitle({
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "text-base font-semibold leading-tight tracking-[-0.02em] text-white",
+        "text-base font-semibold leading-tight tracking-[-0.02em] text-foreground",
         className
       )}
       {...props}

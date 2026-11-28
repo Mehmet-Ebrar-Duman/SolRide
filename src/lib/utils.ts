@@ -154,7 +154,7 @@ export const TIER_CONFIG: Record<
 > = {
   ELITE: {
     label: "Elit",
-    color: "#F5C451",
+    color: "#765c29",
     cashbackRate: 0.05,
     monthlyRewardSOL: 0.1,
     minRank: 1,
@@ -164,7 +164,7 @@ export const TIER_CONFIG: Record<
   },
   PRO: {
     label: "Pro",
-    color: "#8B5CF6",
+    color: "#4b6a65",
     cashbackRate: 0.03,
     monthlyRewardSOL: 0.01,
     minRank: 11,
@@ -174,7 +174,7 @@ export const TIER_CONFIG: Record<
   },
   EXPLORER: {
     label: "Kaşif",
-    color: "#14F195",
+    color: "#285776",
     cashbackRate: 0.015,
     monthlyRewardSOL: 0.001,
     minRank: 101,

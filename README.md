@@ -36,7 +36,7 @@ PowerShell betik yürütmeyi engelliyorsa `npm.cmd` ve `npx.cmd` kullanın.
 - Fiyat araç başı toplam ücrettir. Sabit başlangıç kuru `1 USD = 34,50 TRY = 84 INR = 0,92 EUR = 0,0055 SOL`. Rezervasyon mevcut kur tablosunu `lockedRates` alanına kaydeder.
 - Her iki roldeki tamamlanan yolculuklar aynı profili günceller. Puan `sefer × 10 + rozet × 25 + round(puan ortalaması × 5)`. CO₂ tasarrufu `mesafeKm × 0,12` kg.
 - Platform komisyonu %15. İki tarafın cashback oranı kendi sırasına göre İlk 10 için %5, İlk 100 için %3, İlk 1000 için %1,5. Aylık demo ödülleri sırasıyla 0,1, 0,01 ve 0,001 SOL.
-- Leaflet, Esri World Dark Gray Base ve Reference katmanlarını kullanır. Esri taban karosu hata verirse koyu filtreli OpenStreetMap devreye girer. OSRM rota çizgisini, mesafeyi ve süreyi sağlar. Rota hizmeti yanıt vermezse Haversine × 1,25 tahmini ve kesik çizgi gösterilir.
+- Leaflet, Esri World Light Gray Base ve Reference katmanlarını kullanır. Esri taban karosu hata verirse OpenStreetMap devreye girer. OSRM rota çizgisini, mesafeyi ve süreyi sağlar. Rota hizmeti yanıt vermezse Haversine × 1,25 tahmini ve kesik çizgi gösterilir.
 - Arayüzde shadcn/ui ve Radix bileşenleri, Framer Motion, Lucide ikonları ve JetBrains Mono kullanılır. `components.json` mevcut shadcn CLI kurulumunu tanımlar.
 
 ## Phantom, Solflare ve Devnet depozitosu

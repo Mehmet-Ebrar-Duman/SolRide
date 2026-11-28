@@ -50,7 +50,7 @@ export function QrPattern({
     <div
       aria-hidden="true"
       className={cn(
-        "rounded-xl bg-white p-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]",
+        "rounded-lg bg-white p-2",
         className
       )}
     >

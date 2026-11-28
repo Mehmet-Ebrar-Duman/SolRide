@@ -100,17 +100,16 @@ export function SosModal() {
       className="max-w-md"
     >
       <div className="relative overflow-hidden border-b border-red-500/20 p-5">
-        <div className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-red-500/[0.14] blur-3xl" />
         <div className="relative flex items-center gap-2.5">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-red-500/30 bg-red-500/[0.1] text-red-400">
+          <div className="grid h-10 w-10 place-items-center rounded-lg border border-red-500/30 bg-red-500/[0.1] text-destructive">
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-red-400">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
               <Snowflake className="h-3 w-3" />
               {trip.escrowProof?.mode === "devnet" ? "Yerel uyuşmazlık kaydı" : "Demo escrow donduruldu"}
             </div>
-            <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-white">
+            <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-foreground">
               Acil durum güvenlik kartı
             </h2>
           </div>
@@ -118,11 +117,11 @@ export function SosModal() {
       </div>
 
       <div className="space-y-3.5 p-5">
-        <div className="flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/[0.05] p-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-          <p className="text-[10px] leading-relaxed text-red-200/80">
+        <div className="flex items-start gap-2.5 rounded-lg border border-red-500/20 bg-red-500/[0.05] p-3">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <p className="text-xs leading-relaxed text-destructive">
             Escrow{" "}
-            <span className="font-mono font-semibold text-red-300">
+            <span className="font-mono font-semibold text-destructive">
               FROZEN_DISPUTE
             </span>{" "}
             durumuna alındı. {trip.escrowProof?.mode === "devnet" && "Devnet depozitosu kasa hesabında durur. "}Aşağıdaki kartı
@@ -130,7 +129,7 @@ export function SosModal() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3.5">
+        <div className="rounded-lg border border-border bg-muted p-3.5">
           <div className="flex items-center gap-2.5">
             <Avatar
               name={counterpart?.name ?? "Bilinmeyen"}
@@ -140,12 +139,12 @@ export function SosModal() {
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-semibold text-white">
+                <span className="truncate text-sm font-semibold text-foreground">
                   {counterpart?.name ?? "Bilinmeyen"}
                 </span>
                 <TierBadge tier={counterpart?.tier ?? "STANDARD"} />
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ink-400">
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-400">
                 {trip.userRole === "passenger" ? (
                   <CarFront className="h-3 w-3 text-iris" />
                 ) : (
@@ -160,7 +159,7 @@ export function SosModal() {
             )}
           </div>
 
-          <div className="mt-3 space-y-1.5 rounded-xl border border-white/[0.06] bg-obsidian/50 p-2.5">
+          <div className="mt-3 space-y-1.5 rounded-lg border border-border bg-obsidian/50 p-2.5">
             <Row label="Yolculuk" value={trip.id} />
             <Row label="Sürücü" value={driver?.name ?? "—"} />
             <Row label="Araç" value={driver?.vehicle ? driver.vehicle.brand + " " + driver.vehicle.model : "—"} />
@@ -177,13 +176,13 @@ export function SosModal() {
             />
           </div>
 
-          <div className="mt-2 flex items-center gap-1.5 text-[9px] text-ink-500">
-            <MapPin className="h-3 w-3 text-red-400" />
+          <div className="mt-2 flex items-center gap-1.5 text-xs text-ink-500">
+            <MapPin className="h-3 w-3 text-destructive" />
             {trip.listing.origin.label} → {trip.listing.destination.label}
           </div>
         </div>
 
-        <a href="tel:112" className="flex items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
+        <a href="tel:112" className="flex items-center justify-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm font-semibold text-destructive">
           <Phone className="h-4 w-4" /> 112 Acil çağrı
         </a>
 
@@ -207,7 +206,7 @@ export function SosModal() {
           </Button>
         </div>
 
-        <p className="text-center text-[8px] leading-relaxed text-ink-500">
+        <p className="text-center text-xs leading-relaxed text-ink-500">
           Bu kart yalnızca acil durumlarda resmi birimlerle paylaşılmak üzere
           üretilmiştir. Demo verileri cihazında saklanır.
         </p>
@@ -226,7 +225,7 @@ function Row({
   highlight?: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 text-[10px]">
+    <div className="flex items-start justify-between gap-3 text-xs">
       <span className="shrink-0 text-ink-500">{label}</span>
       <span
         className={

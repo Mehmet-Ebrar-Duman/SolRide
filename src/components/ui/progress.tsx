@@ -5,10 +5,10 @@ import { Progress as ProgressPrimitive } from "radix-ui";
 import { cn } from "@/lib/cn";
 
 const toneMap = {
-  sol: "from-sol to-sol-soft shadow-[0_0_18px_rgba(20,241,149,0.35)]",
-  iris: "from-iris to-iris-soft shadow-[0_0_18px_rgba(139,92,246,0.35)]",
-  gold: "from-gold to-[#FFE29A] shadow-[0_0_18px_rgba(245,196,81,0.3)]",
-  danger: "from-red-500 to-red-400 shadow-[0_0_18px_rgba(239,68,68,0.35)]",
+  sol: "from-sol to-sol-soft",
+  iris: "from-iris to-iris-soft",
+  gold: "from-gold to-gold",
+  danger: "from-red-500 to-red-400",
 };
 
 interface ProgressProps
@@ -29,7 +29,7 @@ const Progress = React.forwardRef<
       data-slot="progress"
       value={clamped}
       className={cn(
-        "relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]",
+        "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
         trackClassName,
         className
       )}

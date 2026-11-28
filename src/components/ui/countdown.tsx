@@ -35,14 +35,14 @@ export function Countdown({ className }: { className?: string }) {
       {items.map((item) => (
         <div
           key={item.label}
-          className="min-w-[52px] rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-2 text-center"
+          className="min-w-[52px] rounded-lg border border-border bg-muted px-2.5 py-2 text-center"
         >
-          <div className="mono-num text-lg font-semibold tabular-nums text-white">
+          <div className="mono-num text-lg font-semibold tabular-nums text-foreground">
             {item.value === undefined
               ? "--"
               : String(item.value).padStart(2, "0")}
           </div>
-          <div className="mt-0.5 text-[8px] font-semibold tracking-[0.18em] text-ink-500">
+          <div className="mt-0.5 text-xs font-semibold tracking-[0.18em] text-ink-500">
             {item.label}
           </div>
         </div>

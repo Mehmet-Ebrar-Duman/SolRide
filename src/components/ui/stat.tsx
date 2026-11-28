@@ -7,11 +7,11 @@ const accentMap = {
   sol: { text: "text-sol", bg: "bg-sol/10", border: "border-sol/20" },
   iris: { text: "text-iris", bg: "bg-iris/10", border: "border-iris/20" },
   gold: { text: "text-gold", bg: "bg-gold/10", border: "border-gold/20" },
-  sky: { text: "text-sky-400", bg: "bg-sky-400/10", border: "border-sky-400/20" },
+  sky: { text: "text-foreground", bg: "bg-muted", border: "border-border" },
   neutral: {
     text: "text-ink-200",
-    bg: "bg-white/[0.05]",
-    border: "border-white/[0.08]",
+    bg: "bg-muted",
+    border: "border-border",
   },
 };
 
@@ -45,23 +45,23 @@ export function StatCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-400">
+          <p className="text-xs font-semibold text-ink-400">
             {label}
           </p>
           <div
             className={cn(
-              "mono-num mt-2 text-2xl font-semibold tracking-[-0.03em] text-white",
+              "mono-num mt-2 text-2xl font-semibold tracking-[-0.03em] text-foreground",
               valueClassName
             )}
           >
             {value}
           </div>
-          {hint && <p className="mt-1.5 text-[11px] text-ink-400">{hint}</p>}
+          {hint && <p className="mt-1.5 text-xs text-ink-400">{hint}</p>}
         </div>
         {icon && (
           <div
             className={cn(
-              "grid h-10 w-10 shrink-0 place-items-center rounded-xl border",
+              "grid h-10 w-10 shrink-0 place-items-center rounded-lg border",
               tone.bg,
               tone.border,
               tone.text
@@ -74,10 +74,10 @@ export function StatCard({
       {trend && (
         <div
           className={cn(
-            "mt-4 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
+            "mt-4 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold",
             trend.positive
               ? "bg-sol/10 text-sol"
-              : "bg-red-500/10 text-red-400"
+              : "bg-red-500/10 text-destructive"
           )}
         >
           {trend.positive ? (

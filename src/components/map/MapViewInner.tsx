@@ -16,7 +16,7 @@ import { getRouteInfo } from "@/lib/utils";
 
 type PinTone = "emerald" | "violet" | "gold" | "sky";
 
-const PIN_COLORS: Record<PinTone, string> = { emerald: "#34d399", violet: "#a78bfa", gold: "#fbbf24", sky: "#38bdf8" };
+const PIN_COLORS: Record<PinTone, string> = { emerald: "#285776", violet: "#526b65", gold: "#765c29", sky: "#607587" };
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
 const EMPTY_POINTS: [number, number][] = [];
 const EMPTY_MARKERS: NonNullable<MapViewInnerProps["extraMarkers"]> = [];
@@ -35,8 +35,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
 
   useEffect(() => {
     if (points.length >= 2) {
-      const panel = map.getContainer().closest(".workspace-map") && window.matchMedia("(min-width: 1024px)").matches ? 454 : 0;
-      map.fitBounds(points, { paddingTopLeft: [panel + 48, 66], paddingBottomRight: [48, 56], maxZoom: 15, animate: false });
+      map.fitBounds(points, { paddingTopLeft: [48, 48], paddingBottomRight: [48, 56], maxZoom: 15, animate: false });
     } else if (points.length === 1) {
       map.setView(points[0], 11, { animate: false });
     }
@@ -115,15 +114,15 @@ export function MapViewInner({
       attributionControl
     >
       {fallbackTiles ? (
-        <TileLayer key="osm" className="dark-map-tiles" maxNativeZoom={19} maxZoom={20}
+        <TileLayer key="osm" maxNativeZoom={19} maxZoom={20}
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
       ) : (
         <>
-          <TileLayer key="esri-base" url={ESRI + "/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"}
-            className="esri-dark-tiles" maxNativeZoom={16} maxZoom={20} attribution="Tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors"
+          <TileLayer key="esri-base" url={ESRI + "/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"}
+            maxNativeZoom={16} maxZoom={20} attribution="Tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors"
             eventHandlers={{ tileerror: () => setFallbackTiles(true) }} />
-          <TileLayer key="esri-labels" url={ESRI + "/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"}
+          <TileLayer key="esri-labels" url={ESRI + "/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"}
             maxNativeZoom={16} maxZoom={20} />
         </>
       )}
@@ -135,7 +134,7 @@ export function MapViewInner({
           <Polyline
             positions={linePoints}
             pathOptions={{
-              color: "#14F195",
+              color: "#285776",
               weight: 9,
               opacity: 0.1,
               lineCap: "round",
@@ -144,7 +143,7 @@ export function MapViewInner({
           <Polyline
             positions={linePoints}
             pathOptions={{
-              color: "#14F195",
+              color: "#285776",
               weight: 2.5,
               opacity: 0.95,
               dashArray: (routeEstimated || (!routePoints.length && (!route || route.estimated))) ? "6 7" : undefined,
@@ -154,7 +153,7 @@ export function MapViewInner({
           <Polyline
             positions={linePoints}
             pathOptions={{
-              color: "#09090B",
+              color: "#ffffff",
               weight: 1,
               opacity: 0.55,
               dashArray: "2 14",
@@ -169,10 +168,10 @@ export function MapViewInner({
           center={[destination.lat, destination.lng]}
           radius={100}
           pathOptions={{
-            color: "#14F195",
+            color: "#285776",
             weight: 1,
             opacity: 0.55,
-            fillColor: "#14F195",
+            fillColor: "#285776",
             fillOpacity: 0.08,
             dashArray: "4 6",
           }}
@@ -183,10 +182,10 @@ export function MapViewInner({
         <Marker position={[origin.lat, origin.lng]} icon={originIcon} alt={"Başlangıç " + origin.label}>
           <Popup>
             <div className="space-y-1">
-              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
+              <div className="text-xs font-semibold text-sol">
                 Başlangıç
               </div>
-              <div className="text-xs font-semibold text-white">
+              <div className="text-xs font-semibold text-foreground">
                 {origin.label}
               </div>
             </div>
@@ -202,10 +201,10 @@ export function MapViewInner({
         >
           <Popup>
             <div className="space-y-1">
-              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-iris">
+              <div className="text-xs font-semibold text-iris">
                 Varış
               </div>
-              <div className="text-xs font-semibold text-white">
+              <div className="text-xs font-semibold text-foreground">
                 {destination.label}
               </div>
             </div>
@@ -223,10 +222,10 @@ export function MapViewInner({
         >
           <Popup>
             <div className="space-y-1">
-              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <div className="text-xs font-semibold text-ink-400">
                 {marker.label}
               </div>
-              <div className="text-xs font-semibold text-white">
+              <div className="text-xs font-semibold text-foreground">
                 {marker.coords.label}
               </div>
             </div>

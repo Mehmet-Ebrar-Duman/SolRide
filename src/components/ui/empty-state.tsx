@@ -24,10 +24,10 @@ export function EmptyState({
       )}
     >
       <div className="pointer-events-none absolute inset-0 grid-bg mask-fade opacity-60" />
-      <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.03] text-ink-400">
+      <div className="relative grid h-16 w-16 place-items-center rounded-lg border border-border bg-muted text-ink-400">
         {icon}
       </div>
-      <h3 className="relative mt-5 text-lg font-semibold tracking-[-0.02em] text-white">
+      <h3 className="relative mt-5 text-lg font-semibold tracking-[-0.02em] text-foreground">
         {title}
       </h3>
       <p className="relative mt-2 max-w-sm text-sm leading-relaxed text-ink-400">

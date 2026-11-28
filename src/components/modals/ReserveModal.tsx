@@ -184,17 +184,17 @@ export function ReserveModal() {
       ariaLabel="Escrow ile rezervasyon"
       className="max-w-lg"
     >
-      <div className="border-b border-white/[0.07] p-5">
+      <div className="border-b border-border p-5">
         <div className="flex items-center gap-2.5">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-sol/25 bg-sol/[0.08] text-sol">
+          <div className="grid h-10 w-10 place-items-center rounded-lg border border-sol/25 bg-sol/[0.08] text-sol">
             <Lock className="h-[18px] w-[18px]" />
           </div>
           <div>
-            <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-sol">
               <SolanaMark className="h-3 w-3" />
               Solana escrow
             </div>
-            <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-white">
+            <h2 className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-foreground">
               {isDriverOffer ? "Rezervasyonu kilitle" : "Yolcu talebini kabul et"}
             </h2>
           </div>
@@ -202,7 +202,7 @@ export function ReserveModal() {
       </div>
 
       <div className="space-y-3.5 p-5">
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+        <div className="rounded-lg border border-border bg-muted p-3.5">
           <div className="flex items-center gap-2.5">
             <Avatar
               name={profile?.name ?? "Bilinmeyen"}
@@ -212,12 +212,12 @@ export function ReserveModal() {
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-semibold text-white">
+                <span className="truncate text-sm font-semibold text-foreground">
                   {profile?.name ?? "Bilinmeyen"}
                 </span>
                 <TierBadge tier={tier} />
               </div>
-              <div className="mt-0.5 flex items-center gap-2 text-[10px] text-ink-400">
+              <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-400">
                 <span className="flex items-center gap-0.5">
                   <Star className="h-2.5 w-2.5 fill-gold text-gold" />
                   {profile?.rating.toFixed(1)}
@@ -236,7 +236,7 @@ export function ReserveModal() {
               </div>
             </div>
             {profile?.kycVerified && (
-              <span className="flex items-center gap-1 rounded-md border border-sol/20 bg-sol/[0.08] px-1.5 py-1 text-[8px] font-bold uppercase tracking-[0.12em] text-sol">
+              <span className="flex items-center gap-1 rounded-md border border-sol/20 bg-sol/[0.08] px-1.5 py-1 text-xs font-bold text-sol">
                 <ShieldCheck className="h-2.5 w-2.5" />
                 KYC
               </span>
@@ -244,42 +244,42 @@ export function ReserveModal() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+        <div className="rounded-lg border border-border bg-muted p-3.5">
           <div className="flex items-start gap-2.5">
             <div className="mt-1 flex flex-col items-center">
-              <span className="h-2 w-2 rounded-full bg-sol shadow-[0_0_10px_#14F195]" />
-              <span className="my-1 h-6 w-px bg-white/15" />
-              <span className="h-2 w-2 rounded-full bg-iris shadow-[0_0_10px_#8B5CF6]" />
+              <span className="h-2 w-2 rounded-full bg-sol" />
+              <span className="my-1 h-6 w-px bg-muted" />
+              <span className="h-2 w-2 rounded-full bg-iris" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-semibold text-white">
+              <div className="truncate text-xs font-semibold text-foreground">
                 {listing.origin.label}
               </div>
-              <div className="my-1 text-[10px] text-ink-500">
+              <div className="my-1 text-xs text-ink-500">
                 {formatDistance(listing.distanceKm)} ·{" "}
                 {formatDuration(listing.durationMin)} ·{" "}
                 {formatDateTime(listing.departureTime)}
               </div>
-              <div className="truncate text-xs font-semibold text-white">
+              <div className="truncate text-xs font-semibold text-foreground">
                 {listing.destination.label}
               </div>
             </div>
           </div>
           {listing.notes && (
-            <p className="mt-2.5 border-t border-white/[0.06] pt-2.5 text-[10px] leading-relaxed text-ink-400">
+            <p className="mt-2.5 border-t border-border pt-2.5 text-xs leading-relaxed text-ink-400">
               {listing.notes}
             </p>
           )}
         </div>
 
         {isDriverOffer ? (
-          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
+          <div className="rounded-lg border border-border bg-muted p-3.5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-400">
                 <Users className="h-3 w-3" />
                 Yolcu sayısı
               </span>
-              <span className="text-[9px] text-ink-500">
+              <span className="text-xs text-ink-500">
                 {listing.maxPassengers} koltuk kapasitesi
               </span>
             </div>
@@ -290,12 +290,12 @@ export function ReserveModal() {
                   setPassengerCount((value) => Math.max(1, value - 1))
                 }
                 disabled={passengerCount <= 1}
-                className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-ink-300 transition-colors hover:text-white disabled:opacity-30"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted text-ink-300 transition-colors hover:text-foreground disabled:opacity-30"
                 aria-label="Yolcu sayısını azalt"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
-              <div className="mono-num flex-1 text-center text-xl font-semibold text-white">
+              <div className="mono-num flex-1 text-center text-xl font-semibold text-foreground">
                 {passengerCount}
               </div>
               <button
@@ -306,56 +306,53 @@ export function ReserveModal() {
                   )
                 }
                 disabled={passengerCount >= listing.maxPassengers}
-                className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-ink-300 transition-colors hover:text-white disabled:opacity-30"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-muted text-ink-300 transition-colors hover:text-foreground disabled:opacity-30"
                 aria-label="Yolcu sayısını artır"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
             </div>
-            <p className="mt-2 text-[9px] leading-relaxed text-ink-500">
-              Ücret araç/yolculuk başına toplam tutardır, kişi başı değildir.
+            <p className="mt-2 text-xs leading-relaxed text-ink-500">
+              Ücret araç başınadır.
             </p>
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="flex items-center gap-1.5 font-semibold uppercase tracking-[0.14em] text-ink-400">
+          <div className="rounded-lg border border-border bg-muted p-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-semibold text-ink-400">
                 <Users className="h-3 w-3" />
                 Yolcu detayı
               </span>
-              <span className="mono-num text-white">
+              <span className="mono-num text-foreground">
                 {listing.currentPassengers ?? listing.maxPassengers} yolcu
               </span>
             </div>
             <div className="mt-2 flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-1.5 py-1 text-[9px] text-ink-300">
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-xs text-ink-300">
                 <Briefcase className="h-3 w-3" />
                 {listing.luggageCount ?? 0} bavul
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-1.5 py-1 text-[9px] text-ink-300">
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-xs text-ink-300">
                 <CarFront className="h-3 w-3" />
                 {listing.maxPassengers} kişilik talep
               </span>
             </div>
-            <p className="mt-2 text-[9px] leading-relaxed text-ink-500">
-              Kabul ettiğinde tüm yolcular için tek escrow kilidi oluşturulur.
-            </p>
           </div>
         )}
 
-        <div className="rounded-2xl border border-iris/20 bg-iris/[0.045] p-3.5">
+        <div className="rounded-lg border border-iris/20 bg-iris/[0.045] p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-iris">
+            <span className="text-xs font-semibold text-iris">
               Toplam escrow
             </span>
-            <span className="flex items-center gap-1 text-[9px] text-ink-500">
+            <span className="flex items-center gap-1 text-xs text-ink-500">
               <Lock className="h-2.5 w-2.5" />
               Kur kilitlenir
             </span>
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2">
             <div>
-              <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+              <div className="text-xs text-ink-500">
                 Yerel
               </div>
               <div className="mono-num mt-0.5 text-sm font-semibold text-sol">
@@ -367,7 +364,7 @@ export function ReserveModal() {
               </div>
             </div>
             <div>
-              <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+              <div className="text-xs text-ink-500">
                 SOL
               </div>
               <div className="mono-num mt-0.5 text-sm font-semibold text-iris">
@@ -375,16 +372,16 @@ export function ReserveModal() {
               </div>
             </div>
             <div>
-              <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+              <div className="text-xs text-ink-500">
                 USD
               </div>
-              <div className="mono-num mt-0.5 text-sm font-semibold text-white">
+              <div className="mono-num mt-0.5 text-sm font-semibold text-foreground">
                 {formatCurrency(priceUSD, "USD")}
               </div>
             </div>
           </div>
           {listing.price.currency !== state.selectedCurrency && (
-            <div className="mt-2 border-t border-white/[0.06] pt-2 text-[9px] text-ink-500">
+            <div className="mt-2 border-t border-border pt-2 text-xs text-ink-500">
               Orijinal fiyat:{" "}
               {formatCurrency(listing.price.amount, listing.price.currency)} ·{" "}
               {listing.price.currency}
@@ -394,8 +391,8 @@ export function ReserveModal() {
 
         {economics && (
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5">
-              <div className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-ink-500">
+            <div className="rounded-lg border border-border bg-muted p-2.5">
+              <div className="flex items-center gap-1 text-xs font-semibold text-ink-500">
                 <Zap className="h-2.5 w-2.5 text-sol" />
                 %15 komisyon
               </div>
@@ -403,8 +400,8 @@ export function ReserveModal() {
                 {formatCurrency(economics.commission, "SOL")}
               </div>
             </div>
-            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5">
-              <div className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-ink-500">
+            <div className="rounded-lg border border-border bg-muted p-2.5">
+              <div className="flex items-center gap-1 text-xs font-semibold text-ink-500">
                 <Sparkles className="h-2.5 w-2.5 text-gold" />
                 Senin cashback&apos;in
               </div>
@@ -415,9 +412,9 @@ export function ReserveModal() {
           </div>
         )}
 
-        <div className="flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted p-2.5">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" />
-          <p className="text-[9px] leading-relaxed text-ink-400">
+          <p className="text-xs leading-relaxed text-ink-400">
             {actualDeposit
               ? vaultConfigured
                 ? "Devnet kasa adresi " + truncateAddress(ESCROW_VAULT) + ". Depozito zincirde doğrulanır. GPS, SOS ve ödeme dağıtımı uygulama senaryosunda simüle edilir."
@@ -430,7 +427,7 @@ export function ReserveModal() {
         </div>
 
         {hasActiveTrip && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/[0.06] p-2.5 text-[10px] text-red-400">
+          <div className="flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/[0.06] p-2.5 text-xs text-destructive">
             <Info className="h-3.5 w-3.5" />
             Aktif bir yolculuğun var. Yeni rezervasyon için önce onu tamamla.
           </div>
@@ -475,23 +472,23 @@ export function ReserveModal() {
             type="button"
             onClick={handleReject}
             disabled={submitting}
-            className="w-full rounded-lg py-1.5 text-[10px] font-medium text-ink-500 transition-colors hover:text-red-400"
+            className="w-full rounded-lg py-1.5 text-xs font-medium text-ink-500 transition-colors hover:text-destructive"
           >
             Talebi reddet ve listeden kaldır
           </button>
         )}
 
-        <div className="flex items-center justify-center gap-3 text-[9px] text-ink-500">
+        <div className="flex items-center justify-center gap-3 text-xs text-ink-500">
           <span className="flex items-center gap-1">
             <BadgeCheck className="h-3 w-3 text-sol" />
             {actualDeposit ? "Devnet depozitosu" : "Demo escrow"}
           </span>
-          <span className="h-2.5 w-px bg-white/[0.08]" />
+          <span className="h-2.5 w-px bg-muted" />
           <span className="flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3 text-sol" />
             100 m geofence
           </span>
-          <span className="h-2.5 w-px bg-white/[0.08]" />
+          <span className="h-2.5 w-px bg-muted" />
           <span className="flex items-center gap-1">
             <Clock className="h-3 w-3 text-iris" />
             Anında release

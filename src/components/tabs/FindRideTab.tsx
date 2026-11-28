@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Briefcase, CarFront, Clock3, List, Map, MapPin, Search, ShieldCheck, Star, UserRound, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { RouteLight } from "@/components/map/RouteLight";
 import { MapView } from "@/components/map/MapView";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -81,23 +80,23 @@ export function FindRideTab() {
 
   return (
     <div className="relative isolate flex h-full overflow-hidden">
-      <section className={cn("workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-[#101719]/95", showMobileMap && "hidden lg:flex")}>
-        <div className="shrink-0 border-b border-white/10 px-4 pb-4 pt-5 sm:px-5">
+      <section className={cn("workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface", showMobileMap && "hidden lg:flex")}>
+        <div className="shrink-0 border-b border-border px-4 pb-4 pt-5 sm:px-5">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.055em] sm:text-[38px] text-white">Yolculuk bul</h1>
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-foreground">Yolculuk bul</h1>
             <Button variant="secondary" size="sm" className="lg:hidden" onClick={() => setShowMobileMap(true)}>
               <Map className="h-4 w-4" /> Harita
             </Button>
           </div>
           <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="İlan ara" placeholder="Şehir, rota veya kişi ara" className="h-11 bg-white/[0.045] pl-9 text-sm" />
+            <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="İlan ara" placeholder="Şehir, rota veya kişi ara" className="h-11 bg-muted pl-9 text-sm" />
           </div>
           <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)} className="mt-3">
-            <TabsList aria-label="İlan türü" className="grid h-auto w-full grid-cols-[0.72fr_1.14fr_1.14fr] bg-white/[0.05] p-1">
-              <TabsTrigger value="ALL" className="px-1 py-2 text-[11px]">Tümü</TabsTrigger>
-              <TabsTrigger value="DRIVER_OFFER" className="px-1 py-2 text-[11px]">Sürücü İlanları</TabsTrigger>
-              <TabsTrigger value="PASSENGER_REQUEST" className="px-1 py-2 text-[11px]">Yolcu Talepleri</TabsTrigger>
+            <TabsList aria-label="İlan türü" className="grid h-auto w-full grid-cols-[0.72fr_1.14fr_1.14fr] bg-muted p-1">
+              <TabsTrigger value="ALL" className="px-1 py-2 text-xs">Tümü</TabsTrigger>
+              <TabsTrigger value="DRIVER_OFFER" className="px-1 py-2 text-xs">Sürücü İlanları</TabsTrigger>
+              <TabsTrigger value="PASSENGER_REQUEST" className="px-1 py-2 text-xs">Yolcu Talepleri</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -120,13 +119,13 @@ export function FindRideTab() {
             const active = selected?.id === listing.id;
             return (
               <motion.div key={listing.id} layout initial={{ opacity: 0, y: 12, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.36, delay: Math.min(index * 0.045, 0.18), ease: [0.22, 1, 0.36, 1] }}>
-                <Card onClick={() => { setSelectedId(listing.id); setShowMobileMap(true); }} className={cn("relative cursor-pointer overflow-hidden border-white/10 bg-[#182224] p-4 shadow-none transition-colors hover:border-white/20", active && "border-teal-200/45 bg-[#1a302d]")}>
+                <Card onClick={() => { setSelectedId(listing.id); setShowMobileMap(true); }} className={cn("relative cursor-pointer overflow-hidden border-border bg-surface p-4 shadow-none transition-colors hover:border-border", active && "border-sol/35 bg-accent")}>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant="outline" className={cn("gap-1.5", offer ? "border-violet-400/25 text-violet-300" : "border-emerald-400/25 text-emerald-300")}>
+                    <Badge variant="outline" className={cn("gap-1.5", offer ? "border-border text-foreground" : "border-border text-foreground")}>
                       {offer ? <CarFront className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
                       {offer ? "Sürücü ilanı" : "Yolcu talebi"}
                     </Badge>
-                    <span className="flex shrink-0 items-center gap-1 text-[11px] text-ink-400">
+                    <span className="flex shrink-0 items-center gap-1 text-xs text-ink-400">
                       <Clock3 className="h-3 w-3" /> {formatDateShort(listing.departureTime)} · {formatTime(listing.departureTime)}
                     </span>
                   </div>
@@ -139,24 +138,24 @@ export function FindRideTab() {
                     <Avatar name={profile?.name ?? "Bilinmeyen"} initials={profile?.avatar} size="sm" verified={profile?.kycVerified} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-xs font-semibold text-white">{profile?.name ?? "Bilinmeyen"}</span>
+                        <span className="truncate text-xs font-semibold text-foreground">{profile?.name ?? "Bilinmeyen"}</span>
                         {profile?.kycVerified && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sol" aria-label="KYC onaylı" />}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1 text-[10px] text-ink-400">
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-ink-400">
                         <Star className="h-2.5 w-2.5 fill-gold text-gold" />
                         {profile?.rating.toFixed(1) ?? "—"}
                         {offer && profile?.vehicle && <span className="truncate">· {profile.vehicle.brand} {profile.vehicle.model}</span>}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2 text-[11px] text-ink-300">
+                    <div className="flex shrink-0 items-center gap-2 text-xs text-ink-300">
                       <span className="flex items-center gap-1"><Users className="h-3 w-3" />{offer ? listing.maxPassengers + " koltuk" : (listing.currentPassengers ?? listing.maxPassengers) + " yolcu"}</span>
                       {!offer && <span className="flex items-center gap-1"><Briefcase className="h-3 w-3" />{listing.luggageCount ?? 0}</span>}
                     </div>
                   </div>
-                  <div onClick={(event) => event.stopPropagation()} className="mt-3 flex min-w-0 items-end justify-between gap-2 border-t border-white/10 pt-3">
+                  <div onClick={(event) => event.stopPropagation()} className="mt-3 flex min-w-0 items-end justify-between gap-2 border-t border-border pt-3">
                     <div className="min-w-0">
-                      <div className="mono-num truncate text-base font-semibold text-white">{formatCurrency(price, state.selectedCurrency)} <span className="text-[10px] font-medium text-ink-400">{state.selectedCurrency}</span></div>
-                      <div className="flex flex-wrap items-baseline gap-x-1 text-[11px]"><span className="mono-num whitespace-nowrap text-violet-300">{formatCurrency(sol, "SOL")} SOL</span><span className="whitespace-nowrap text-ink-400">· araç başı</span></div>
+                      <div className="mono-num truncate text-base font-semibold text-foreground">{formatCurrency(price, state.selectedCurrency)} <span className="text-xs font-medium text-ink-400">{state.selectedCurrency}</span></div>
+                      <div className="flex flex-wrap items-baseline gap-x-1 text-xs"><span className="mono-num whitespace-nowrap text-foreground">{formatCurrency(sol, "SOL")} SOL</span><span className="whitespace-nowrap text-ink-400">· araç başı</span></div>
                     </div>
                     <div className="shrink-0">{actionButton(listing)}</div>
                   </div>
@@ -169,15 +168,14 @@ export function FindRideTab() {
 
       <section aria-label="Yolculuk haritası" className={cn("workspace-map discover-map relative min-w-0 flex-1", !showMobileMap && "hidden lg:block")}>
         <MapView origin={selected?.origin} destination={selected?.destination} routePoints={selected?.routePoints} extraMarkers={otherMarkers} showRoute={Boolean(selected)} />
-        <div aria-hidden className="route-light"><RouteLight className="h-full w-full" /></div>
         <div className="pointer-events-none absolute inset-0 z-10 px-3 py-4 sm:px-5">
-          <Button variant="secondary" size="sm" className="pointer-events-auto bg-zinc-950 lg:hidden" onClick={() => setShowMobileMap(false)}>
+          <Button variant="secondary" size="sm" className="pointer-events-auto bg-surface lg:hidden" onClick={() => setShowMobileMap(false)}>
             <List className="h-4 w-4" /> İlan listesi
           </Button>
           {selected && (
-            <div className="pointer-events-auto absolute bottom-7 left-3 right-3 max-w-[350px] sm:left-5 sm:right-5">
+            <div className="pointer-events-auto absolute bottom-7 left-3 right-3 max-w-[350px] sm:left-5 sm:right-5 lg:hidden">
               <motion.div key={selected.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-                <Card className="flex items-end justify-between gap-3 bg-zinc-950/95 p-3.5">
+                <Card className="flex items-end justify-between gap-3 bg-surface p-3.5">
                   <RouteSummary listing={selected} />
                   <div className="shrink-0">{actionButton(selected)}</div>
                 </Card>
@@ -193,9 +191,9 @@ export function FindRideTab() {
 function RouteSummary({ listing }: { listing: Listing }) {
   return (
     <div className="min-w-0 space-y-1">
-      <div className="flex items-center gap-2.5 text-xs font-semibold text-white"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" /><span className="truncate">{listing.origin.label}</span></div>
-      <div className="ml-[3px] border-l border-white/25 pl-3.5 text-xs text-ink-400">{formatDistance(listing.distanceKm)} · {formatDuration(listing.durationMin)}</div>
-      <div className="flex items-center gap-2.5 text-xs font-semibold text-white"><span className="h-2 w-2 shrink-0 rounded-full bg-violet-400" /><span className="truncate">{listing.destination.label}</span></div>
+      <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground"><span className="h-2 w-2 shrink-0 rounded-full bg-sol" /><span className="truncate">{listing.origin.label}</span></div>
+      <div className="ml-[3px] border-l border-border pl-3.5 text-xs text-ink-400">{formatDistance(listing.distanceKm)} · {formatDuration(listing.durationMin)}</div>
+      <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground"><span className="h-2 w-2 shrink-0 rounded-full bg-iris" /><span className="truncate">{listing.destination.label}</span></div>
     </div>
   );
 }

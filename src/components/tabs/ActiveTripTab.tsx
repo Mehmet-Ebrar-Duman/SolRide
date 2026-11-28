@@ -114,10 +114,10 @@ export function ActiveTripTab() {
     trip.userRole === "passenger" ? listing.driverProfile : listing.passengerProfile;
 
   const statusColor = isFrozen
-    ? "#F87171"
+    ? "#a63c43"
     : isReleased
-      ? "#14F195"
-      : "#14F195";
+      ? "#285776"
+      : "#285776";
 
   const statusLabel = isFrozen
     ? "Donduruldu"
@@ -142,25 +142,14 @@ export function ActiveTripTab() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-      <section className="order-2 workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-zinc-950/90 lg:order-1 lg:overflow-y-auto">
-        <div className="border-b border-white/[0.06] p-4 sm:p-5">
+      <section className="order-2 workspace-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface lg:order-1 lg:overflow-y-auto">
+        <div className="border-b border-border p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-500">
-                <Radio className="h-3 w-3 text-sol" />
-                Aktif yolculuk
-              </div>
-              <h1 className="mt-1.5 text-xl font-semibold tracking-[-0.03em] text-white sm:text-2xl">
-                Escrow & canlı seyahat
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-ink-400">
-                {trip.userRole === "passenger"
-                  ? "Yolcu olarak seyahat ediyorsun."
-                  : "Sürücü olarak seyahat ediyorsun."}
-              </p>
+              <h1 className="text-2xl font-semibold tracking-tight">Aktif yolculuk</h1>
             </div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em]"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold"
               style={{
                 color: statusColor,
                 borderColor: `${statusColor}33`,
@@ -185,24 +174,23 @@ export function ActiveTripTab() {
             className="overflow-hidden p-4"
             style={{
               borderColor: `${statusColor}33`,
-              boxShadow: `0 0 40px -18px ${statusColor}55`,
             }}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+                <div className="text-xs font-semibold text-ink-500">
                   Escrow tutarı
                 </div>
-                <div className="mono-num mt-1.5 text-2xl font-semibold tracking-[-0.04em] text-white">
+                <div className="mono-num mt-1.5 text-xl font-semibold text-foreground">
                   {formatCurrency(listing.price.solAmount, "SOL")}
                 </div>
-                <div className="mono-num mt-0.5 text-[11px] text-ink-400">
+                <div className="mono-num mt-0.5 text-xs text-ink-400">
                   {formatCurrency(localAmount, displayCurrency, lockedRates)}{" "}
                   {displayCurrency}
                 </div>
               </div>
               <div
-                className="grid h-11 w-11 place-items-center rounded-2xl border"
+                className="grid h-11 w-11 place-items-center rounded-lg border"
                 style={{
                   color: statusColor,
                   borderColor: `${statusColor}33`,
@@ -219,13 +207,13 @@ export function ActiveTripTab() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+            <div className="mt-4 rounded-lg border border-border bg-muted p-3">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-iris">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-iris">
                   <Lock className="h-3 w-3" />
                   Kilitli kur
                 </span>
-                <span className="text-[9px] text-ink-500">
+                <span className="text-xs text-ink-500">
                   {lockedRates.lockedAt
                     ? formatDateTime(lockedRates.lockedAt)
                     : "—"}
@@ -233,27 +221,27 @@ export function ActiveTripTab() {
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <div>
-                  <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                  <div className="text-xs text-ink-500">
                     Orijinal
                   </div>
-                  <div className="mono-num mt-0.5 text-[11px] font-semibold text-white">
+                  <div className="mono-num mt-0.5 text-xs font-semibold text-foreground">
                     {formatCurrency(listing.price.amount, listing.price.currency)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                  <div className="text-xs text-ink-500">
                     1 USD
                   </div>
-                  <div className="mono-num mt-0.5 text-[11px] font-semibold text-ink-200">
+                  <div className="mono-num mt-0.5 text-xs font-semibold text-ink-200">
                     {formatNumber(lockedRates[displayCurrency], displayCurrency === "SOL" ? 4 : 2)}{" "}
                     {displayCurrency}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[8px] uppercase tracking-[0.12em] text-ink-500">
+                  <div className="text-xs text-ink-500">
                     USD
                   </div>
-                  <div className="mono-num mt-0.5 text-[11px] font-semibold text-sol">
+                  <div className="mono-num mt-0.5 text-xs font-semibold text-sol">
                     {formatCurrency(listing.price.usdAmount, "USD")}
                   </div>
                 </div>
@@ -263,13 +251,8 @@ export function ActiveTripTab() {
             <TxProof proof={trip.escrowProof} />
           </SpotlightCard>
 
-          <div className="rounded-2xl border border-white/[0.08] bg-surface/70 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
-                Ekonomi
-              </span>
-              <span className="text-[9px] text-ink-500">%15 sabit komisyon</span>
-            </div>
+          <details className="rounded-lg border border-border bg-surface p-4">
+            <summary className="cursor-pointer text-sm font-semibold">Ödeme dökümü</summary>
             <div className="mt-3 space-y-2">
               <EconomyRow
                 label="Toplam escrow"
@@ -278,17 +261,17 @@ export function ActiveTripTab() {
               <EconomyRow
                 label="Platform komisyonu"
                 value={`− ${formatCurrency(commission, "SOL")}`}
-                valueClassName="text-red-400"
+                valueClassName="text-destructive"
               />
               <EconomyRow
                 label="Sürücü neti"
                 value={formatCurrency(driverNet, "SOL")}
               />
-              <Separator className="my-2 bg-white/[0.08]" />
+              <Separator className="my-2 bg-muted" />
               <EconomyRow label="Sürücü cashback" value={formatCurrency(driverCashback, "SOL")} />
               <EconomyRow label="Yolcu cashback" value={formatCurrency(passengerCashback, "SOL")} />
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[10px] text-ink-300">
+                <span className="flex items-center gap-1.5 text-xs text-ink-300">
                   <Wallet className="h-3 w-3 text-sol" />
                   Senin cashback&apos;in
                   <TierBadge tier={state.user.tier} />
@@ -298,47 +281,47 @@ export function ActiveTripTab() {
                 </span>
               </div>
             </div>
-          </div>
+          </details>
 
-          <div className="rounded-2xl border border-white/[0.08] bg-surface/70 p-4">
+          <div className="rounded-lg border border-border bg-surface/70 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+              <span className="text-xs font-semibold text-ink-500">
                 Rota
               </span>
-              <span className="flex items-center gap-1 text-[9px] text-ink-500">
+              <span className="flex items-center gap-1 text-xs text-ink-500">
                 <Clock className="h-3 w-3" />
                 {formatDateTime(trip.startTime)}
               </span>
             </div>
             <div className="mt-3 flex items-start gap-2.5">
               <div className="mt-1 flex flex-col items-center">
-                <span className="h-2 w-2 rounded-full bg-sol shadow-[0_0_10px_#14F195]" />
-                <span className="my-1 h-6 w-px bg-white/15" />
-                <span className="h-2 w-2 rounded-full bg-iris shadow-[0_0_10px_#8B5CF6]" />
+                <span className="h-2 w-2 rounded-full bg-sol" />
+                <span className="my-1 h-6 w-px bg-muted" />
+                <span className="h-2 w-2 rounded-full bg-iris" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-semibold text-white">
+                <div className="truncate text-xs font-semibold text-foreground">
                   {listing.origin.label}
                 </div>
-                <div className="my-1 text-[10px] text-ink-500">
+                <div className="my-1 text-xs text-ink-500">
                   {formatDistance(listing.distanceKm)} ·{" "}
                   {formatDuration(listing.durationMin)}
                 </div>
-                <div className="truncate text-xs font-semibold text-white">
+                <div className="truncate text-xs font-semibold text-foreground">
                   {listing.destination.label}
                 </div>
               </div>
             </div>
 
             <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between text-[10px]">
+              <div className="mb-1.5 flex items-center justify-between text-xs">
                 <span className="text-ink-400">İlerleme</span>
-                <span className="mono-num font-semibold text-white">
+                <span className="mono-num font-semibold text-foreground">
                   {progressPct.toFixed(0)}%
                 </span>
               </div>
               <Progress value={progressPct} tone={isFrozen ? "danger" : "sol"} />
-              <div className="mt-1.5 flex items-center justify-between text-[10px]">
+              <div className="mt-1.5 flex items-center justify-between text-xs">
                 <span
                   className={cn(
                     "mono-num",
@@ -356,9 +339,9 @@ export function ActiveTripTab() {
           </div>
 
           {!isFrozen && (
-            <div className="rounded-2xl border border-white/[0.08] bg-surface/70 p-4">
+            <div className="rounded-lg border border-border bg-surface/70 p-4">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-sol">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-sol">
                   <Gauge className="h-3 w-3" />
                   GPS geofence simülatörü
                 </span>
@@ -374,7 +357,7 @@ export function ActiveTripTab() {
                   onValueChange={([value]) => handleGpsSlider(value)}
                   aria-label="GPS mesafe simülatörü"
                 />
-                <div className="mt-2 flex items-center justify-between text-[9px] text-ink-500">
+                <div className="mt-2 flex items-center justify-between text-xs text-ink-500">
                   <span>Başlangıç</span>
                   <span className="mono-num">{formatDistance(dist / 1000)}</span>
                   <span>Varış</span>
@@ -391,7 +374,7 @@ export function ActiveTripTab() {
                   Hedefe ulaştır (50 m)
                 </Button>
               ) : (
-                <div className="mt-3 rounded-xl border border-sol/25 bg-sol/[0.06] p-3">
+                <div className="mt-3 rounded-lg border border-sol/25 bg-sol/[0.06] p-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-sol">
                     <CheckCircle2 className="h-4 w-4" />
                     Simüle edilen varış doğrulandı
@@ -430,8 +413,8 @@ export function ActiveTripTab() {
           ) : null}
 
           {otherParty && (
-            <div className="rounded-2xl border border-white/[0.08] bg-surface/70 p-4">
-              <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-500">
+            <div className="rounded-lg border border-border bg-surface/70 p-4">
+              <div className="text-xs font-semibold text-ink-500">
                 Karşı taraf
               </div>
               <div className="mt-2.5 flex items-center gap-2.5">
@@ -443,12 +426,12 @@ export function ActiveTripTab() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold text-white">
+                    <span className="truncate text-xs font-semibold text-foreground">
                       {otherParty.name}
                     </span>
                     <TierBadge tier={otherParty.tier} />
                   </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[10px] text-ink-400">
+                  <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-400">
                     <span className="flex items-center gap-0.5">
                       <ShieldCheck className="h-3 w-3 text-sol" />
                       {otherParty.rating.toFixed(1)}
@@ -464,7 +447,7 @@ export function ActiveTripTab() {
                     )}
                   </div>
                 </div>
-                <span className="mono-num rounded-md bg-white/[0.04] px-1.5 py-1 text-[9px] text-ink-300">
+                <span className="mono-num rounded-md bg-muted px-1.5 py-1 text-xs text-ink-300">
                   {otherParty.vehicle?.plate ?? "—"}
                 </span>
               </div>
@@ -482,71 +465,6 @@ export function ActiveTripTab() {
           showGeofence
         />
 
-        <div className="pointer-events-none absolute inset-0 z-10 p-4">
-          <div className="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl glass-float p-3">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="grid h-9 w-9 place-items-center rounded-xl border"
-                style={{
-                  color: statusColor,
-                  borderColor: `${statusColor}33`,
-                  backgroundColor: `${statusColor}10`,
-                }}
-              >
-                {isFrozen ? (
-                  <ShieldAlert className="h-4 w-4" />
-                ) : (
-                  <Navigation className="h-4 w-4" />
-                )}
-              </div>
-              <div>
-                <div className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-500">
-                  Canlı takip
-                </div>
-                <div className="text-xs font-semibold text-white">
-                  {isFrozen
-                    ? "Escrow donduruldu"
-                    : isReleased
-                      ? "Varışa ulaşıldı"
-                      : "Yolculuk devam ediyor"}
-                </div>
-              </div>
-            </div>
-            <span className="flex items-center gap-1 rounded-md border border-sol/20 bg-sol/[0.08] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-sol">
-              <Radio className="h-3 w-3" />
-              GPS
-            </span>
-          </div>
-
-          <div className="pointer-events-auto absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-            <div className="w-full max-w-[330px] rounded-2xl glass-float p-3.5">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="text-ink-400">Hedefe kalan</span>
-                <span className="mono-num font-semibold text-white">
-                  {formatDistance(dist / 1000)}
-                </span>
-              </div>
-              <div className="mt-2">
-                <Progress value={progressPct} tone={isFrozen ? "danger" : "sol"} />
-              </div>
-              <div className="mt-2 flex items-center justify-between text-[9px] text-ink-500">
-                <span>{formatDistance(listing.distanceKm)} toplam</span>
-                <span>%{progressPct.toFixed(0)}</span>
-              </div>
-            </div>
-            <div className="hidden items-center gap-2 rounded-xl glass-float px-3 py-2 sm:flex">
-              <Route className="h-3.5 w-3.5 text-sol" />
-              <div>
-                <div className="text-[8px] uppercase tracking-[0.14em] text-ink-500">
-                  Escrow
-                </div>
-                <div className="text-[10px] font-semibold text-white">
-                  {statusLabel}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
     </div>
   );
@@ -566,9 +484,9 @@ function EconomyRow({
   valueClassName?: string;
 }) {
   return (
-    <div className="flex items-center justify-between text-[10px]">
+    <div className="flex items-center justify-between text-xs">
       <span className="text-ink-400">{label}</span>
-      <span className={cn("mono-num font-semibold text-white", valueClassName)}>
+      <span className={cn("mono-num font-semibold text-foreground", valueClassName)}>
         {value}
       </span>
     </div>
@@ -578,7 +496,7 @@ function EconomyRow({
 function TxProof({ proof }: { proof?: EscrowProof }) {
   if (!proof) {
     return (
-      <div className="mt-3 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 text-[9px] text-ink-500">
+      <div className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs text-ink-500">
         <Info className="h-3 w-3" />
         Escrow işlem kaydı yok.
       </div>
@@ -596,15 +514,15 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-white/[0.06] bg-obsidian/50 p-2.5">
+    <div className="mt-3 rounded-lg border border-border bg-obsidian/50 p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
           <Wallet className="h-3 w-3 text-sol" />
           Escrow işlemi
         </span>
         <span
           className={cn(
-            "rounded-md border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.12em]",
+            "rounded-md border px-1.5 py-0.5 text-xs font-bold ",
             proof.mode === "devnet"
               ? "border-sol/20 bg-sol/[0.08] text-sol"
               : "border-iris/20 bg-iris/[0.08] text-iris"
@@ -614,13 +532,13 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
         </span>
       </div>
       <div className="mt-1.5 flex items-center gap-2">
-        <span className="mono-num min-w-0 flex-1 truncate text-[10px] text-ink-200">
+        <span className="mono-num min-w-0 flex-1 truncate text-xs text-ink-200">
           {truncateAddress(proof.signature, 7)}
         </span>
         <button
           type="button"
           onClick={copySignature}
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-muted hover:text-foreground"
           aria-label="İşlem imzasını kopyala"
         >
           <Copy className="h-3 w-3" />
@@ -629,13 +547,13 @@ function TxProof({ proof }: { proof?: EscrowProof }) {
             href={proof.mode === "devnet" ? solscanTxUrl(proof.signature) : "https://solscan.io/?cluster=devnet"}
             target="_blank"
             rel="noreferrer"
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-white/[0.06] hover:text-sol"
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-400 transition-colors hover:bg-muted hover:text-sol"
             aria-label={proof.mode === "devnet" ? "İşlemi Solscan Devnet’te aç" : "Solscan Devnet ağını aç"}
           >
             <ExternalLink className="h-3 w-3" />
           </a>
       </div>
-      <div className="mt-1 text-[9px] text-ink-400">
+      <div className="mt-1 text-xs text-ink-400">
         {proof.mode === "devnet" ? "Devnet kasası " + truncateAddress(proof.escrowWallet, 5) : "Yerel demo işlem kaydı"}
       </div>
     </div>

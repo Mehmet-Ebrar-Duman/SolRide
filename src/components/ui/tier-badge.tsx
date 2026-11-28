@@ -22,7 +22,7 @@ export function TierBadge({
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-md border font-semibold tracking-wide",
-        size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-[11px]",
+        size === "sm" ? "px-1.5 py-0.5 text-xs" : "px-2 py-1 text-xs",
         className
       )}
       style={{
